@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Part 6: Transformers</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  .word-block {
+    display: inline-block;
+    padding: 10px 16px;
+    margin: 5px;
+    border-radius: 10px;
+    background: rgba(96,165,250,0.2);
+    border: 2px solid #60a5fa;
+    font-family: monospace;
+    color: #e2e8f0;
+    cursor: pointer;
+    transition: all 0.3s;
+    font-size: 1.05em;
+  }
+  .word-block.query {
+    background: rgba(244,114,182,0.4);
+    border-color: #f472b6;
+    color: #fef3c7;
+    font-weight: bold;
+    transform: scale(1.12);
+    box-shadow: 0 0 20px rgba(244,114,182,0.5);
+  }
+  .profile-card {
+    background: rgba(30,41,59,0.9);
+    border-radius: 10px;
+    padding: 18px;
+    border: 2px solid #475569;
+    margin: 10px;
+    display: inline-block;
+    vertical-align: top;
+    min-width: 220px;
+    max-width: 260px;
+  }
+  .profile-card .name { color: #fbbf24; font-weight: bold; font-size: 1.05em; margin-bottom: 8px; }
+  .profile-card .row { font-size: 0.9em; margin: 5px 0; color: #cbd5e1; }
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <div class="logo" onclick="location.href='index.html'">🧠 Deep Learning, Intuitively</div>
+  <div class="nav-links">
+    <a href="part5.html">← Embeddings</a>
+    <a href="index.html#toc">TOC</a>
+    <a href="part7.html">Next: LLMs →</a>
+    <a href="index.html" class="home-btn">🏠 Home</a>
+  </div>
+</nav>
+
+<div class="container">
+
+  <h1>🤖 Transformers, Intuitively</h1>
+  <p class="subtitle">Part 6 of 9 · No jargon-first, no scripts — just the whiteboard explanation</p>
+
+  <div class="callout-blue">
+    <h4>🎯 My promise for this walkthrough</h4>
+    <p>By the end, you'll understand transformers at three levels: the <b>intuition</b> (why they exist), the <b>mechanism</b> (what happens inside), and the <b>impact</b> (why they took over AI). I'll build it up using one core analogy — <b>a well-run meeting</b> — that captures 90% of what matters.</p>
+  </div>
+
+  <!-- The Puzzle -->
+  <div class="section">
+    <h2 class="panel-title">🧩 Start with a Puzzle</h2>
+
+    <p style="font-size:1.1em;">Read these two sentences carefully:</p>
+
+    <div style="max-width:700px; margin:20px auto;">
+      <div style="background:rgba(96,165,250,0.15); border-left:4px solid var(--blue); padding:15px 20px; margin:10px 0; border-radius:6px;">
+        <b>Sentence A:</b> "The doctor smiled at the patient because <span style="color:var(--pink); font-weight:bold; font-size:1.15em;">she</span> was relieved by the diagnosis."
+      </div>
+      <div style="background:rgba(244,114,182,0.15); border-left:4px solid var(--pink); padding:15px 20px; margin:10px 0; border-radius:6px;">
+        <b>Sentence B:</b> "The doctor smiled at the patient because <span style="color:var(--pink); font-weight:bold; font-size:1.15em;">she</span> had good news to share."
+      </div>
+    </div>
+
+    <p>Quick — who does "<b>she</b>" refer to in each?</p>
+    <p style="margin-top:10px;">In A, "she" is almost certainly the <b>patient</b> (relieved). In B, "she" is almost certainly the <b>doctor</b> (delivering good news). You figured this out in half a second. But look at what your brain just did:</p>
+
+    <ul style="line-height:2; padding-left:30px;">
+      <li>It didn't look at "she" in isolation</li>
+      <li>It <b>weighed the relevance</b> of every other word</li>
+      <li>It used those signals to <b>pull the meaning</b> of "she" toward doctor or patient</li>
+      <li>The word "she" ended up with two <i>different</i> meanings even though it's the same word</li>
+    </ul>
+
+    <div class="callout-pink mt-20">
+      <h4>💡 The whole point of a transformer, in one sentence</h4>
+      <p style="font-size:1.05em;">A transformer is a mathematical machine that does <b>exactly that pronoun-resolution trick</b>, for every word, simultaneously, learned from millions of examples. That's it. Everything else is engineering scaffolding around that insight.</p>
+    </div>
+  </div>
+
+  <!-- Meeting metaphor -->
+  <div class="section emphasis purple">
+    <h2 class="panel-title">🪑 The Core Analogy: A Well-Run Meeting</h2>
+
+    <p>Picture each <b>word in a sentence as a person at a conference table</b>. Every person has:</p>
+
+    <div class="grid-3 mt-20">
+      <div class="metric-card" style="border-color:var(--blue);">
+        <h4 style="color:var(--blue);">📋 Initial understanding</h4>
+        <p>Rough idea of who they are coming into the meeting. Their <b>starting embedding</b>. Like a generic LinkedIn profile.</p>
+      </div>
+      <div class="metric-card" style="border-color:var(--pink);">
+        <h4 style="color:var(--pink);">👂 A round of listening</h4>
+        <p>Everyone hears what everyone else brings. They decide who is <b>relevant to their role</b>, update their understanding. This is <b>self-attention</b>.</p>
+      </div>
+      <div class="metric-card" style="border-color:var(--green);">
+        <h4 style="color:var(--green-light);">🎓 Updated understanding</h4>
+        <p>After the meeting, each person has a <b>much richer, context-aware</b> version of themselves. That's the <b>contextual embedding</b>.</p>
+      </div>
+    </div>
+
+    <div class="callout-blue mt-20">
+      <h4>🎯 The magic of this metaphor</h4>
+      <p>The same person in a <b>different meeting</b> would come out with a different understanding. Exactly what we want for language: "she" in Sentence A's meeting comes out meaning "patient". In Sentence B's meeting, it comes out meaning "doctor". Same word, different meeting, different meaning.</p>
+      <p style="margin-top:10px;">And here's the beautiful part: <b>the meeting has no chairperson</b>. Nobody dictates who listens to whom. Everyone <b>decides for themselves</b> who's most relevant. That's why it's called <b>self</b>-attention.</p>
+    </div>
+  </div>
+
+  <!-- Q/K/V dating app -->
+  <div class="section emphasis pink">
+    <h2 class="panel-title">💘 Q/K/V: The Dating App Analogy</h2>
+
+    <p>You're on a dating app. Every user profile has three parts:</p>
+
+    <div style="text-align:center; margin:25px 0;">
+      <div class="profile-card">
+        <div class="name" style="color:var(--pink);">🔍 QUERY</div>
+        <div class="row"><b>"What am I looking for?"</b></div>
+        <div class="row" style="color:var(--text-mute);">A description of your ideal match — what you're searching for.</div>
+      </div>
+      <div class="profile-card">
+        <div class="name" style="color:var(--purple);">🔑 KEY</div>
+        <div class="row"><b>"How would I describe myself?"</b></div>
+        <div class="row" style="color:var(--text-mute);">How you'd appear in someone else's search results.</div>
+      </div>
+      <div class="profile-card">
+        <div class="name" style="color:var(--green-light);">💎 VALUE</div>
+        <div class="row"><b>"What do I actually bring?"</b></div>
+        <div class="row" style="color:var(--text-mute);">Your actual content — hobbies, personality — that gets shared after a match.</div>
+      </div>
+    </div>
+
+    <p>Now watch how matching works on this "language dating app":</p>
+
+    <ol style="line-height:2; padding-left:30px; margin-top:15px;">
+      <li><b>Every word writes all three profile parts.</b> The Q, K, V vectors are the word's embedding multiplied by three learnable matrices.</li>
+      <li><b>Word X asks its query against every other word's key.</b> The match score is just the <b>dot product</b>.</li>
+      <li><b>Convert scores to percentages via softmax.</b> Now X has attention weights adding to 100%.</li>
+      <li><b>X collects everyone's values, weighted by attention.</b> X's new embedding = weighted sum of Values.</li>
+    </ol>
+
+    <div class="callout-green mt-20">
+      <h4>🧠 Why this design is genius</h4>
+      <p>The same word can look "attractive" to different queries in different ways. Separating Query, Key, and Value lets the network learn <b>flexible, multi-dimensional relationships</b>.</p>
+    </div>
+  </div>
+
+  <!-- Interactive attention -->
+  <div class="section">
+    <h2 class="panel-title">🎬 See It In Action</h2>
+    <p>Click any word — you'll see how much attention that word pays to every other word. Pay special attention to <b>"she"</b>:</p>
+
+    <div id="attn-demo" style="margin:25px 0; padding:20px; background:rgba(15,23,42,0.7); border-radius:10px;">
+      <p style="text-align:center; font-size:1.05em; color:var(--text-mute); margin-bottom:15px;">Sentence: <span style="color:var(--text);">"The doctor smiled at the patient because she was relieved by the diagnosis."</span></p>
+
+      <div style="text-align:center; margin-bottom:20px;">
+        <span class="word-block" data-idx="0" onclick="setQuery(0)">The</span>
+        <span class="word-block" data-idx="1" onclick="setQuery(1)">doctor</span>
+        <span class="word-block" data-idx="2" onclick="setQuery(2)">smiled</span>
+        <span class="word-block" data-idx="3" onclick="setQuery(3)">at</span>
+        <span class="word-block" data-idx="4" onclick="setQuery(4)">the</span>
+        <span class="word-block" data-idx="5" onclick="setQuery(5)">patient</span>
+        <span class="word-block" data-idx="6" onclick="setQuery(6)">because</span>
+        <span class="word-block query" data-idx="7" onclick="setQuery(7)">she</span>
+        <span class="word-block" data-idx="8" onclick="setQuery(8)">was</span>
+        <span class="word-block" data-idx="9" onclick="setQuery(9)">relieved</span>
+        <span class="word-block" data-idx="10" onclick="setQuery(10)">by</span>
+        <span class="word-block" data-idx="11" onclick="setQuery(11)">the</span>
+        <span class="word-block" data-idx="12" onclick="setQuery(12)">diagnosis</span>
+      </div>
+
+      <svg viewBox="0 0 900 200" id="attn-svg" style="background:rgba(0,0,0,0.2); border-radius:8px;">
+        <g id="attn-bars"></g>
+        <g id="attn-labels"></g>
+      </svg>
+
+      <p id="attn-narration" style="text-align:center; margin-top:15px; color:var(--yellow); font-style:italic; padding:10px; min-height:50px;"></p>
+    </div>
+
+    <div class="callout-blue">
+      <h4>🔍 What to notice</h4>
+      <p>When you click "<b>she</b>", the tallest bar is over "<b>patient</b>". That's the transformer resolving the pronoun. The word "she" figured out — from "relieved" and "diagnosis" — that its referent must be the patient, not the doctor. That's <b>context-driven meaning</b>, computed automatically.</p>
+    </div>
+  </div>
+
+  <!-- The Math -->
+  <div class="section">
+    <h2 class="panel-title">🧮 The Math (surprisingly simple)</h2>
+
+    <p>The whole self-attention operation in one line:</p>
+
+    <div class="formula" style="font-size:1.3em; padding:25px;">
+      Attention(Q, K, V) = softmax( Q · Kᵀ / √d ) · V
+    </div>
+
+    <table>
+      <thead><tr><th>Piece</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>Q · Kᵀ</code></td><td>Every word's query dot-producted with every word's key → grid of match scores.</td></tr>
+        <tr><td><code>/ √d</code></td><td>Scaling factor. Keeps numbers well-behaved when embeddings are high-dim.</td></tr>
+        <tr><td><code>softmax(...)</code></td><td>Convert raw scores into attention weights summing to 1.</td></tr>
+        <tr><td><code>... · V</code></td><td>Multiply weights by value matrix. Each word gets weighted sum of everyone's values.</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout mt-20">
+      <h4>😌 That's really it</h4>
+      <p>The whole revolutionary architecture behind ChatGPT, Claude, and every modern LLM boils down to this five-symbol formula.</p>
+    </div>
+  </div>
+
+  <!-- Multi-head -->
+  <div class="section">
+    <h2 class="panel-title">🎭 Multi-Head Attention: The Panel of Experts</h2>
+
+    <p>One attention captures one kind of relationship. But sentences have many happening at once. When "she" figures out what it refers to, it's using at least <b>two different kinds of reasoning</b>:</p>
+
+    <div class="grid-2">
+      <div class="metric-card">
+        <h4 style="color:var(--blue);">Grammatical reasoning</h4>
+        <p style="font-size:0.95em;">"She is a pronoun. Needs animate, singular, female-coded referent."</p>
+      </div>
+      <div class="metric-card">
+        <h4 style="color:var(--pink);">Semantic reasoning</h4>
+        <p style="font-size:0.95em;">"'Relieved by diagnosis' fits patient better than doctor."</p>
+      </div>
+    </div>
+
+    <div class="callout-pink mt-20">
+      <h4>🎯 The panel-of-experts fix</h4>
+      <p>Instead of one attention layer, run <b>multiple in parallel</b>. Each has its own separate Q, K, V matrices. Each learns to focus on a different pattern. Then concatenate their outputs.</p>
+      <p style="margin-top:10px;">Trained transformers show heads specializing in:</p>
+      <ul style="line-height:1.9; padding-left:25px;">
+        <li>Syntactic patterns (subject-verb agreement)</li>
+        <li>Coreference (which "it" refers to what)</li>
+        <li>Long-range dependencies across paragraphs</li>
+        <li>Positional patterns</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Positional encoding -->
+  <div class="section">
+    <h2 class="panel-title">⏰ Wait — What About Word Order?</h2>
+
+    <p>Consider:</p>
+    <div style="max-width:700px; margin:20px auto;">
+      <div style="background:rgba(96,165,250,0.15); border-left:4px solid var(--blue); padding:12px 20px; margin:8px 0; border-radius:6px;">"Doctor bit dog."</div>
+      <div style="background:rgba(244,114,182,0.15); border-left:4px solid var(--pink); padding:12px 20px; margin:8px 0; border-radius:6px;">"Dog bit doctor."</div>
+    </div>
+
+    <p>Wildly different meanings. But with pure self-attention, both produce <b>identical outputs</b>! Attention treats input as a bag of words.</p>
+
+    <div class="callout">
+      <h4>🎯 The fix</h4>
+      <p>Give every position its own <b>vector fingerprint</b> — a position embedding — and <b>add it</b> to the word embedding. Now "dog" at position 0 has a different starting vector than "dog" at position 2.</p>
+    </div>
+
+    <table style="max-width:700px; margin:15px auto;">
+      <thead><tr><th>Word</th><th>Position</th><th>Sum = input</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>dog: <code>[0.3, -0.5]</code></td>
+          <td>pos 0: <code>[0.1, 0.9]</code></td>
+          <td style="color:var(--yellow);"><code>[0.4, 0.4]</code></td>
+        </tr>
+        <tr>
+          <td>bit: <code>[0.8, 0.2]</code></td>
+          <td>pos 1: <code>[0.7, -0.3]</code></td>
+          <td style="color:var(--yellow);"><code>[1.5, -0.1]</code></td>
+        </tr>
+        <tr>
+          <td>doctor: <code>[-0.2, 0.6]</code></td>
+          <td>pos 2: <code>[-0.4, 0.5]</code></td>
+          <td style="color:var(--yellow);"><code>[-0.6, 1.1]</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout-blue">
+      <h4>🎨 Mental picture</h4>
+      <p>Position embeddings are like <b>timestamped name tags</b> at the meeting. Two people with the same name and job get name tags saying "9:00 AM speaker" vs "9:15 AM speaker". Now the meeting treats them as distinct participants.</p>
+    </div>
+  </div>
+
+  <!-- Stacking -->
+  <div class="section">
+    <h2 class="panel-title">📚 Why Stack Many Transformer Blocks?</h2>
+
+    <p>GPT-4 has ~120 stacked layers. Why?</p>
+
+    <p>One meeting isn't always enough. Sometimes you need <b>multiple rounds of discussion</b>, where each round builds on what everyone learned in the previous one.</p>
+
+    <div class="callout-pink">
+      <h4>🎬 How layers refine understanding</h4>
+      <p>Consider: <i>"The lawyer who represented the actor who won the Oscar filed the appeal."</i></p>
+      <p style="margin-top:10px;">Who filed the appeal? The lawyer, not the actor. Untangling this requires layers:</p>
+      <ul style="line-height:2; padding-left:25px;">
+        <li><b style="color:var(--blue);">Layer 1:</b> Words group with neighbors. "won the Oscar" bonds; "filed the appeal" bonds.</li>
+        <li><b style="color:var(--purple);">Layer 2:</b> Relative clauses nest. "actor who won the Oscar" becomes one unit.</li>
+        <li><b style="color:var(--pink);">Layer 3:</b> "filed" can see the full noun phrase as a unified subject.</li>
+        <li><b style="color:var(--green-light);">Later layers:</b> Higher-order reasoning — is this legal? What genre? What follows plausibly?</li>
+      </ul>
+    </div>
+
+    <p>Lower layers do syntax, middle layers do semantics, upper layers do abstract reasoning and world knowledge. Because the output of each block has the same shape as its input, you can stack N of them.</p>
+  </div>
+
+  <!-- Generation -->
+  <div class="section">
+    <h2 class="panel-title">✍️ From Understanding to Generating</h2>
+
+    <p>Everything so far is about <b>understanding</b> a sentence. But ChatGPT and Claude <b>generate</b> new text. How?</p>
+
+    <p>A generative transformer is just an <b>enormous next-word predictor</b>. Given everything so far, predict what word comes next. Then treat that as part of the input, and predict what comes after. Repeat.</p>
+
+    <div class="callout-blue">
+      <h4>🤯 The staggering realization</h4>
+      <p>ChatGPT is doing nothing more than <b>predicting the next word</b>, over and over. But because it was trained on such a huge fraction of the internet, its predictions capture grammar, style, facts, reasoning patterns, and even emotional intelligence.</p>
+      <p style="margin-top:10px;">Reasoning, planning, and knowledge <b>fall out</b> as byproducts of really good next-word prediction. That was the great, shocking discovery of the 2020s.</p>
+    </div>
+  </div>
+
+  <!-- Summary -->
+  <div class="section emphasis pink">
+    <h2 class="panel-title">🎯 Everything In One Paragraph</h2>
+
+    <div style="background:rgba(15,23,42,0.8); padding:25px; border-radius:10px; margin-top:15px;">
+      <p style="line-height:2; font-size:1.05em;">
+        A transformer treats a sentence like a <b>meeting</b> where each word is a participant. Every participant asks a question (<b>query</b>), advertises what they know (<b>key</b>), and has actual content to share (<b>value</b>). Each word compares its query to every other word's key, gets a set of attention scores, and uses those scores to compute a weighted combination of everyone's values — producing an updated, <b>context-aware embedding</b> of itself. To catch multiple kinds of patterns, we run this attention with several parallel "heads". To preserve word order, we add position vectors. To model complex sentences, we stack many blocks so understanding refines layer by layer. And to <b>generate</b> new text, we train the model on next-word prediction and let it write one word at a time. That is the entire architecture behind BERT, GPT, and every modern language AI system.
+      </p>
+    </div>
+
+    <div class="callout-blue mt-20">
+      <h4>🚀 A closing thought</h4>
+      <p>What strikes me most about transformers is how <b>little was needed</b>. No hand-crafted grammar. No manually built ontologies. Just this one elegant mechanism — let each token decide who to listen to — repeated in parallel, stacked in depth, trained at scale. <b>Attention plus scale was the whole game.</b></p>
+    </div>
+  </div>
+
+  <div class="pager">
+    <a href="part5.html">
+      <span class="label">← Previous</span>
+      <span class="title">Part 5: Embeddings</span>
+    </a>
+    <a href="part7.html" class="next">
+      <span class="label">Next →</span>
+      <span class="title">Part 7: LLMs, RAG & Fine-Tuning</span>
+    </a>
+  </div>
+
+</div>
+
+<script>
+const attentionPatterns = {
+  0: { weights: [0.15, 0.55, 0.05, 0.02, 0.03, 0.10, 0.02, 0.02, 0.01, 0.01, 0.01, 0.01, 0.02], narration: '"The" attends heavily to "doctor" — determiners lean on their noun.' },
+  1: { weights: [0.05, 0.30, 0.20, 0.04, 0.02, 0.10, 0.03, 0.15, 0.02, 0.03, 0.01, 0.01, 0.04], narration: '"Doctor" attends to itself, "smiled" (the action), and "she" — building "who did what".' },
+  2: { weights: [0.02, 0.35, 0.15, 0.05, 0.03, 0.20, 0.03, 0.05, 0.02, 0.03, 0.02, 0.01, 0.03], narration: '"Smiled" needs who smiled (doctor) and at whom (patient).' },
+  3: { weights: [0.02, 0.10, 0.20, 0.10, 0.10, 0.35, 0.02, 0.03, 0.02, 0.02, 0.01, 0.02, 0.01], narration: '"At" is a preposition — attends most to its object "patient".' },
+  4: { weights: [0.02, 0.05, 0.02, 0.05, 0.10, 0.60, 0.02, 0.05, 0.02, 0.02, 0.02, 0.01, 0.02], narration: '"The" (pos 4) heavily attends to its noun "patient". Different "the" than at position 0!' },
+  5: { weights: [0.02, 0.15, 0.10, 0.05, 0.05, 0.20, 0.03, 0.12, 0.03, 0.10, 0.03, 0.02, 0.10], narration: '"Patient" collects context — some from doctor, some from emotion words.' },
+  6: { weights: [0.02, 0.10, 0.15, 0.02, 0.02, 0.10, 0.05, 0.15, 0.03, 0.20, 0.03, 0.02, 0.11], narration: '"Because" links cause and effect — attends to the smiling AND the reason.' },
+  7: { weights: [0.02, 0.10, 0.05, 0.02, 0.02, 0.35, 0.05, 0.05, 0.03, 0.15, 0.02, 0.02, 0.12], narration: '🎯 THE MOMENT: "she" attends most to "patient" (0.35). "Relieved" and "diagnosis" tipped the scales toward patient over doctor. Pronoun resolved!' },
+  8: { weights: [0.02, 0.05, 0.03, 0.02, 0.02, 0.15, 0.02, 0.30, 0.05, 0.25, 0.02, 0.02, 0.05], narration: '"Was" is a linking verb — heavy attention to subject "she" and predicate "relieved".' },
+  9: { weights: [0.01, 0.05, 0.03, 0.02, 0.02, 0.25, 0.05, 0.20, 0.05, 0.10, 0.02, 0.02, 0.18], narration: '"Relieved" needs emotional subject AND reason. Both get high weight.' },
+  10: { weights: [0.02, 0.02, 0.02, 0.02, 0.02, 0.05, 0.02, 0.05, 0.02, 0.25, 0.05, 0.05, 0.41], narration: '"By" is a preposition — attends to its object "diagnosis".' },
+  11: { weights: [0.02, 0.03, 0.02, 0.02, 0.02, 0.05, 0.02, 0.02, 0.02, 0.05, 0.05, 0.10, 0.58], narration: '"The" (pos 11) attends to its noun "diagnosis". Determiners always know their nouns.' },
+  12: { weights: [0.02, 0.05, 0.03, 0.02, 0.02, 0.15, 0.03, 0.05, 0.03, 0.20, 0.05, 0.03, 0.32], narration: '"Diagnosis" attends to itself, "relieved", and back to "patient" — building the full meaning.' }
+};
+
+const words = ["The", "doctor", "smiled", "at", "the", "patient", "because", "she", "was", "relieved", "by", "the", "diagnosis"];
+
+function setQuery(idx) {
+  document.querySelectorAll('.word-block').forEach(el => el.classList.remove('query'));
+  document.querySelector(`.word-block[data-idx="${idx}"]`).classList.add('query');
+
+  const pattern = attentionPatterns[idx];
+  const weights = pattern.weights;
+
+  const svgWidth = 900;
+  const barsG = document.getElementById('attn-bars');
+  const labelsG = document.getElementById('attn-labels');
+  barsG.innerHTML = '';
+  labelsG.innerHTML = '';
+
+  const barSpacing = svgWidth / weights.length;
+  const barWidth = barSpacing * 0.7;
+  const maxBarHeight = 120;
+  const baseY = 155;
+
+  weights.forEach((w, i) => {
+    const x = i * barSpacing + (barSpacing - barWidth) / 2;
+    const height = Math.min(w * maxBarHeight * 2.3, maxBarHeight);
+    const y = baseY - height;
+    const opacity = 0.3 + 0.7 * (w / Math.max(...weights));
+
+    barsG.innerHTML += `<rect x="${x}" y="${y}" width="${barWidth}" height="${height}" fill="rgba(134,239,172,${opacity})" stroke="#22c55e" stroke-width="1" rx="3"/>`;
+    labelsG.innerHTML += `<text x="${x + barWidth/2}" y="${baseY + 15}" fill="#94a3b8" font-size="10" text-anchor="middle" ${i === idx ? 'font-weight="bold" fill="#fbbf24"' : ''}>${words[i]}</text>`;
+
+    if (w > 0.10) {
+      labelsG.innerHTML += `<text x="${x + barWidth/2}" y="${y - 5}" fill="#fbbf24" font-size="10" text-anchor="middle" font-weight="bold">${(w*100).toFixed(0)}%</text>`;
+    }
+  });
+
+  document.getElementById('attn-narration').textContent = pattern.narration;
+}
+
+setQuery(7);
+</script>
+</body>
+</html>

@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Part 8: Diffusion Models</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<nav class="topnav">
+  <div class="logo" onclick="location.href='index.html'">🧠 Deep Learning, Intuitively</div>
+  <div class="nav-links">
+    <a href="part7.html">← LLMs</a>
+    <a href="index.html#toc">TOC</a>
+    <a href="part9.html">Next: Capstone →</a>
+    <a href="index.html" class="home-btn">🏠 Home</a>
+  </div>
+</nav>
+
+<div class="container">
+
+  <h1>🎨 Diffusion Models, Intuitively</h1>
+  <p class="subtitle">Part 8 of 9 · How AI learns to paint</p>
+
+  <div class="callout-blue">
+    <h4>🎯 My promise for this walkthrough</h4>
+    <p>Diffusion models power Midjourney, DALL·E, Stable Diffusion, and Sora. When you type "a quaint Italian village at sunset in Monet style" and get a stunning painting back — that's a diffusion model. By the end, you'll see the trick, and it'll feel almost obvious.</p>
+  </div>
+
+  <!-- The Puzzle -->
+  <div class="section">
+    <h2 class="panel-title">🧩 The Puzzle That Stumped Everyone</h2>
+
+    <p style="font-size:1.1em;">We want a machine that generates novel images on demand. The obvious first thought: train a network to output an image directly. But <i>what</i> input do you give it?</p>
+
+    <ul style="line-height:2; padding-left:30px;">
+      <li>Same input → same output. Boring.</li>
+      <li>Text prompt to picture is a leap of thousands of dimensions.</li>
+      <li>Random noise as input, image out — attempted for years, always produced blurry, disappointing results.</li>
+    </ul>
+
+    <div class="callout-pink">
+      <h4>💡 The reframing that unlocked everything</h4>
+      <p>Instead of "noise to image in one step" (impossible), somebody asked: <b>"what if I do it in a thousand tiny steps?"</b> Start with pure noise. At each step, make it a <i>tiny</i> bit less noisy. After a thousand tiny cleanups, you have a clean image. Each step is small enough to be learnable.</p>
+      <p style="margin-top:10px;">That's diffusion. Nothing else. Everything below is details of making that idea work.</p>
+    </div>
+  </div>
+
+  <!-- Michelangelo -->
+  <div class="section emphasis pink">
+    <h2 class="panel-title">🔄 The Michelangelo Trick</h2>
+
+    <p>Michelangelo, when asked how he sculpted David, said: "David was already in the marble. I just removed everything that wasn't him."</p>
+
+    <p>That's <b>exactly</b> the diffusion mental model. Picture a slab of pure static as your marble. Somewhere inside that noise lives an image. Your job isn't to <i>build</i> the image. It's to <b>remove everything that isn't the image</b>.</p>
+
+    <p>Each denoising step is one chip of the chisel. Do it a thousand times. Out comes an image.</p>
+
+    <div class="callout-blue">
+      <h4>🧠 Why this reframing is powerful</h4>
+      <p>Building an image from scratch is hard — invent every detail at once. But <b>removing a little noise</b>? Much simpler. The model doesn't hallucinate an entire scene — it looks at a barely-noisy version and cleans it up slightly. That's a task neural nets are actually good at.</p>
+    </div>
+  </div>
+
+  <!-- Training data trick -->
+  <div class="section">
+    <h2 class="panel-title">📸 Manufacture Your Own Training Data</h2>
+
+    <p>We want pairs of (noisy, clean) images to train on. Making them is trivial:</p>
+
+    <div class="callout">
+      <h4>🔑 The insight</h4>
+      <p>Going from <b>clean → noisy</b> is trivially easy. Just add random numbers to every pixel. Two-line function.</p>
+      <p style="margin-top:10px;">Going from <b>noisy → clean</b> is what we want the network to learn. So we manufacture training data using the easy direction, and train the network to do the hard direction.</p>
+    </div>
+
+    <h3 class="subsection-title">🎬 Watch it happen live</h3>
+    <p>Below is a stylized image. Drag the slider to add noise. Watch it degrade:</p>
+
+    <div class="canvas-wrap">
+      <canvas id="noise-canvas" width="300" height="200" style="background:#000;"></canvas>
+      <div style="margin-top:15px;">
+        <label>Noise level: <span id="noise-val" style="color:var(--yellow); font-family:monospace; font-weight:bold;">0.00</span></label><br>
+        <input type="range" id="noise-slider" min="0" max="1" step="0.02" value="0" oninput="drawNoisy()">
+        <div style="margin-top:5px; color:var(--text-mute); font-size:0.9em;">← clean image &nbsp;&nbsp;&nbsp; pure noise →</div>
+      </div>
+    </div>
+
+    <div class="callout-pink mt-20">
+      <h4>🎯 Generation of training pairs</h4>
+      <p>Take any image. Add tiny noise → call this <code>y₁</code>. Add more noise → call this <code>x₁</code>. Now you have <b>(x₁, y₁)</b> where x is noisier and y is cleaner. Repeat with different noise levels. From a single photo, generate thousands of training pairs. From a million photos, billions.</p>
+    </div>
+  </div>
+
+  <!-- Training the denoiser -->
+  <div class="section">
+    <h2 class="panel-title">🧠 Train a Denoiser (Standard ML)</h2>
+
+    <p>With millions of (noisy, cleaner) pairs, the rest is boring — in the best way. We train a neural network with SGD, minimizing the difference between output and target.</p>
+
+    <svg viewBox="0 0 900 180" style="background:rgba(15,23,42,0.5); border-radius:8px;">
+      <g transform="translate(50, 50)">
+        <rect width="150" height="80" fill="rgba(96,165,250,0.2)" stroke="#60a5fa" stroke-width="2" rx="6"/>
+        <text x="75" y="35" fill="#60a5fa" font-size="13" text-anchor="middle" font-weight="bold">Input x</text>
+        <text x="75" y="55" fill="#94a3b8" font-size="11" text-anchor="middle">a noisy image</text>
+      </g>
+      <path d="M 210 90 L 285 90" stroke="#94a3b8" stroke-width="2" marker-end="url(#dtr-a)"/>
+      <g transform="translate(290, 50)">
+        <rect width="200" height="80" fill="rgba(167,139,250,0.2)" stroke="#a78bfa" stroke-width="2" rx="6"/>
+        <text x="100" y="35" fill="#a78bfa" font-size="13" text-anchor="middle" font-weight="bold">Denoising DNN</text>
+        <text x="100" y="55" fill="#94a3b8" font-size="11" text-anchor="middle">learns "how to clean"</text>
+      </g>
+      <path d="M 500 90 L 570 90" stroke="#94a3b8" stroke-width="2" marker-end="url(#dtr-a)"/>
+      <g transform="translate(580, 50)">
+        <rect width="150" height="80" fill="rgba(244,114,182,0.2)" stroke="#f472b6" stroke-width="2" rx="6"/>
+        <text x="75" y="35" fill="#f472b6" font-size="13" text-anchor="middle" font-weight="bold">Prediction ŷ</text>
+        <text x="75" y="55" fill="#94a3b8" font-size="11" text-anchor="middle">less noisy image</text>
+      </g>
+      <text x="500" y="170" fill="#22c55e" font-size="11" text-anchor="middle" font-style="italic">Loss: how far is ŷ from true y? → backprop → update weights</text>
+      <defs>
+        <marker id="dtr-a" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#94a3b8"/></marker>
+      </defs>
+    </svg>
+
+    <div class="callout-green mt-20">
+      <h4>🎉 That's the whole training procedure</h4>
+      <p>After a few days on millions of pairs, we have a network that takes any noisy image and produces a slightly cleaner version. Standard supervised learning. The whole trick was <b>manufacturing the training data</b>.</p>
+    </div>
+  </div>
+
+  <!-- Generation -->
+  <div class="section emphasis green">
+    <h2 class="panel-title">✨ Now the Magic: Generate a New Image</h2>
+
+    <div class="callout-pink">
+      <h4>🎯 The generation recipe</h4>
+      <ol style="line-height:2; padding-left:25px; margin-top:10px;">
+        <li>Start with <b>pure random noise</b>.</li>
+        <li>Pass through the trained denoiser. Slightly less noisy.</li>
+        <li>Pass that through again. Even cleaner.</li>
+        <li>Repeat 100-1000 times.</li>
+        <li>Final output: a <b>completely novel image</b> that never existed before.</li>
+      </ol>
+    </div>
+
+    <h3 class="subsection-title">🎬 Watch it happen</h3>
+    <p>Click the button and watch random noise gradually resolve into an image:</p>
+
+    <div class="canvas-wrap">
+      <canvas id="gen-canvas" width="240" height="160" style="background:#000;"></canvas>
+      <div class="canvas-label" id="gen-label">Ready. Click "Start" to begin.</div>
+      <div style="margin-top:15px;">
+        <button onclick="startGeneration()">▶ Start Generation</button>
+        <button onclick="resetGeneration()" class="secondary">↺ Reset</button>
+      </div>
+      <div style="margin-top:10px;">
+        <label>Steps: <span id="step-count" style="color:var(--yellow); font-family:monospace;">0 / 50</span></label>
+      </div>
+    </div>
+
+    <div class="callout-blue mt-20">
+      <h4>🤔 Where does the randomness come from?</h4>
+      <p>Even though the denoiser is deterministic, the <b>starting noise</b> is different every time. Different random static → different trajectory → different image. Like every sculptor starting from a different marble slab.</p>
+    </div>
+  </div>
+
+  <!-- U-Net -->
+  <div class="section">
+    <h2 class="panel-title">🏗️ The Architecture: Why U-Net</h2>
+
+    <p>The denoiser takes an image in and produces an image of the <b>same size</b> out. Image-to-image. The workhorse is called a <b>U-Net</b>.</p>
+
+    <div class="callout-blue">
+      <h4>🎨 The artist's zoom-out-zoom-in technique</h4>
+      <p>Good painters keep zooming out to see composition, then zooming in to fix details. They work at multiple scales simultaneously.</p>
+      <p style="margin-top:10px;">A U-Net does this: processes the image at multiple resolutions — full-res (fine details), half-res (edges), quarter-res (structures), down to a tiny "essence" at the bottleneck. Then works back up.</p>
+    </div>
+
+    <svg viewBox="0 0 900 300" style="background:rgba(15,23,42,0.5); border-radius:8px;">
+      <text x="450" y="30" fill="#e2e8f0" font-size="14" font-weight="bold" text-anchor="middle">The U-Net shape: encode down, decode up, with skip connections</text>
+
+      <g transform="translate(80, 60)">
+        <rect x="0" y="0" width="120" height="30" fill="rgba(96,165,250,0.25)" stroke="#60a5fa"/>
+        <text x="60" y="20" fill="#e2e8f0" font-size="11" text-anchor="middle">Full res 256²</text>
+        <rect x="15" y="55" width="90" height="30" fill="rgba(96,165,250,0.35)" stroke="#60a5fa"/>
+        <text x="60" y="75" fill="#e2e8f0" font-size="11" text-anchor="middle">128²</text>
+        <rect x="30" y="110" width="60" height="30" fill="rgba(96,165,250,0.45)" stroke="#60a5fa"/>
+        <text x="60" y="130" fill="#e2e8f0" font-size="11" text-anchor="middle">64²</text>
+        <rect x="45" y="165" width="30" height="30" fill="rgba(96,165,250,0.55)" stroke="#60a5fa"/>
+        <text x="60" y="185" fill="#e2e8f0" font-size="9" text-anchor="middle">32²</text>
+        <text x="60" y="220" fill="#60a5fa" font-size="11" font-weight="bold" text-anchor="middle">← Encoder</text>
+      </g>
+
+      <g transform="translate(400, 200)">
+        <rect x="0" y="0" width="100" height="60" fill="rgba(251,191,36,0.3)" stroke="#fbbf24" stroke-width="2"/>
+        <text x="50" y="30" fill="#fef3c7" font-size="12" text-anchor="middle" font-weight="bold">Bottleneck</text>
+        <text x="50" y="48" fill="#94a3b8" font-size="10" text-anchor="middle">the "essence"</text>
+      </g>
+
+      <g transform="translate(700, 60)">
+        <rect x="0" y="0" width="120" height="30" fill="rgba(244,114,182,0.25)" stroke="#f472b6"/>
+        <text x="60" y="20" fill="#e2e8f0" font-size="11" text-anchor="middle">Full res output</text>
+        <rect x="15" y="55" width="90" height="30" fill="rgba(244,114,182,0.35)" stroke="#f472b6"/>
+        <text x="60" y="75" fill="#e2e8f0" font-size="11" text-anchor="middle">128²</text>
+        <rect x="30" y="110" width="60" height="30" fill="rgba(244,114,182,0.45)" stroke="#f472b6"/>
+        <text x="60" y="130" fill="#e2e8f0" font-size="11" text-anchor="middle">64²</text>
+        <rect x="45" y="165" width="30" height="30" fill="rgba(244,114,182,0.55)" stroke="#f472b6"/>
+        <text x="60" y="185" fill="#e2e8f0" font-size="9" text-anchor="middle">32²</text>
+        <text x="60" y="220" fill="#f472b6" font-size="11" font-weight="bold" text-anchor="middle">Decoder →</text>
+      </g>
+
+      <path d="M 140 90 L 140 110" stroke="#60a5fa" stroke-width="2"/>
+      <path d="M 140 145 L 140 165" stroke="#60a5fa" stroke-width="2"/>
+      <path d="M 140 200 L 400 230" stroke="#60a5fa" stroke-width="2"/>
+      <path d="M 500 230 L 760 200" stroke="#f472b6" stroke-width="2"/>
+      <path d="M 760 165 L 760 145" stroke="#f472b6" stroke-width="2"/>
+      <path d="M 760 110 L 760 90" stroke="#f472b6" stroke-width="2"/>
+
+      <path d="M 200 75 Q 450 20 700 75" stroke="#22c55e" stroke-width="2" stroke-dasharray="4,3" fill="none"/>
+      <path d="M 200 130 Q 450 100 700 130" stroke="#22c55e" stroke-width="2" stroke-dasharray="4,3" fill="none"/>
+      <path d="M 200 180 Q 450 170 700 180" stroke="#22c55e" stroke-width="2" stroke-dasharray="4,3" fill="none"/>
+
+      <text x="450" y="15" fill="#22c55e" font-size="11" font-weight="bold" text-anchor="middle">Skip connections</text>
+      <text x="450" y="290" fill="#94a3b8" font-size="11" font-style="italic" text-anchor="middle">
+        Skip connections carry fine-detail info directly to the decoder, so nothing is lost in the bottleneck.
+      </text>
+    </svg>
+  </div>
+
+  <!-- Text conditioning -->
+  <div class="section">
+    <h2 class="panel-title">🎮 How Do You "Aim" the Generator?</h2>
+
+    <p>What we've built generates <b>random images</b>. If we trained on college buildings, we get random college buildings. But we can't control which one.</p>
+
+    <p>The real magic of Midjourney is you type <i>"a corgi wearing a monocle"</i> and get exactly that. How?</p>
+
+    <div class="callout-pink">
+      <h4>🚗 The GPS voice analogy</h4>
+      <p>Think of denoising as driving from a random spot to a destination. Without a prompt, the car drifts anywhere. With a prompt, we've added a <b>GPS voice</b> whispering: "turn slightly toward 'corgi'... toward 'monocle'... toward 'high tea'...". At each step, the model cleans noise <i>in the direction of the prompt</i>.</p>
+    </div>
+
+    <p>For this to work, <b>text and images have to speak the same language</b>. That bridge is called <b>CLIP</b>.</p>
+  </div>
+
+  <!-- CLIP -->
+  <div class="section emphasis yellow">
+    <h2 class="panel-title">🌉 CLIP: Same Language for Text and Images</h2>
+
+    <p>CLIP stands for "Contrastive Language-Image Pretraining". Job: take any text or image and turn it into a vector, such that <b>related text and images end up as similar vectors</b>.</p>
+
+    <div class="callout-blue">
+      <h4>🏛️ The concept museum analogy</h4>
+      <p>Picture an enormous museum with millions of rooms. Each room = a specific concept. Show CLIP a golden retriever photo → it puts it in the "golden retriever" room. Feed CLIP the caption "a happy golden retriever" → puts text in the <b>same room</b>.</p>
+      <p style="margin-top:10px;">The rooms have no labels. CLIP learned this from 400 million image-caption pairs from the internet, figuring out which images and texts belong together.</p>
+    </div>
+
+    <h3 class="subsection-title">💡 How CLIP gets trained</h3>
+
+    <p>Take a batch of 3 image-caption pairs:</p>
+
+    <ul style="line-height:2; padding-left:30px;">
+      <li>🖼️ Photo of Labrador + "A yellow Labrador on a cushion"</li>
+      <li>🖼️ Photo of bluejay + "A blue jay with an acorn"</li>
+      <li>🖼️ Photo of train + "A train in fall foliage"</li>
+    </ul>
+
+    <p>Push images through an image encoder (like ResNet), captions through a text encoder (like BERT). Compare every image-vector to every text-vector using <b>cosine similarity</b> — get a 3×3 grid.</p>
+
+    <div class="callout">
+      <h4>📐 What's cosine similarity?</h4>
+      <p>A number from -1 to 1 measuring "how similar are these two vectors?" Same direction → 1.0. Perpendicular → 0. Opposite → -1.0.</p>
+    </div>
+
+    <h3 class="subsection-title">🎯 The training objective</h3>
+
+    <div class="callout-pink">
+      <h4>🎯 The whole loss in one sentence</h4>
+      <p><b>Make the diagonal cells (matching pairs) as HIGH as possible. Make the off-diagonal cells (mismatched pairs) as LOW as possible.</b> That's it.</p>
+    </div>
+
+    <p>Do this on 400M image-caption pairs from the internet, and CLIP learns to place matching text and images in the same "room" of the museum. Now when you give CLIP the phrase <i>"a corgi with a monocle"</i>, the resulting vector is geometrically close to what a real photo of that would produce.</p>
+
+    <div class="callout-green mt-20">
+      <h4>🤯 Why this is astonishing</h4>
+      <p>Nobody labeled anything. Nobody said "this vector should point in direction X". CLIP learned the entire structure of human visual-linguistic concepts <b>purely from image-caption co-occurrence</b>. Same trick as GloVe, across two different modalities.</p>
+    </div>
+  </div>
+
+  <!-- Putting together -->
+  <div class="section emphasis purple">
+    <h2 class="panel-title">🎁 Putting It All Together: Text-to-Image</h2>
+
+    <div class="callout">
+      <h4>🎯 The full recipe</h4>
+      <ol style="line-height:2; padding-left:25px; margin-top:10px;">
+        <li><b>Retrain the denoiser</b> with TWO inputs — noisy image AND CLIP embedding of the caption.</li>
+        <li><b>The denoiser learns to condition on the text.</b> If the embedding is "close to corgi", it denoises toward corgi-shaped stuff.</li>
+        <li><b>At generation time:</b> User's text prompt → CLIP embedding. Start with pure noise. At every denoising step, feed CLIP embedding as guidance. After 1000 steps, out pops an image matching the prompt.</li>
+      </ol>
+    </div>
+
+    <div class="callout-blue mt-20">
+      <h4>🔍 How CLIP embedding steers the U-Net</h4>
+      <p>Through <b>cross-attention</b> — the same attention mechanism from transformers, but queries come from U-Net's image features and keys/values from the CLIP text embedding. Beautiful reuse of an idea we already know.</p>
+    </div>
+  </div>
+
+  <!-- Latent diffusion -->
+  <div class="section">
+    <h2 class="panel-title">⚡ Latent Diffusion (Stable Diffusion)</h2>
+
+    <p>Running denoising on a full 1024×1024 image is expensive — 3M+ pixels, processed 1000 times per generation. Stable Diffusion made this affordable: <b>don't work on pixels directly. Work on a compressed version.</b></p>
+
+    <div class="callout">
+      <h4>🎬 Editing the script vs re-shooting the movie</h4>
+      <p>You're a director changing a scene:</p>
+      <ul style="line-height:2; padding-left:25px; margin-top:10px;">
+        <li><b>Option A:</b> Re-shoot every frame (millions of pixels). Slow, expensive.</li>
+        <li><b>Option B:</b> Edit the script. A few pages. Then render from new script.</li>
+      </ul>
+      <p style="margin-top:10px;">Latent diffusion is Option B. Encode the image into a small "latent" representation. Do all denoising in that compressed space. Decode back to pixels at the end.</p>
+    </div>
+
+    <div class="callout-green">
+      <h4>💡 Why this works</h4>
+      <p>The encoder compresses images 256× smaller while keeping essential semantic content. Diffusion in this "essence-space" is much faster. Decoder faithfully reconstructs pixels. This is what turned diffusion from "data center only" into "runs on your laptop".</p>
+    </div>
+  </div>
+
+  <!-- Applications -->
+  <div class="section">
+    <h2 class="panel-title">🌍 Where Diffusion Is Being Applied</h2>
+
+    <div class="grid-3">
+      <div class="metric-card">
+        <h4 style="color:var(--blue);">🎨 Image generation</h4>
+        <p style="font-size:0.95em;">Midjourney, DALL·E, Stable Diffusion. Marketing, design, indie games.</p>
+      </div>
+      <div class="metric-card">
+        <h4 style="color:var(--pink);">🎬 Video generation</h4>
+        <p style="font-size:0.95em;">Sora, Runway, Pika. Diffusion applied to "spacetime patches".</p>
+      </div>
+      <div class="metric-card">
+        <h4 style="color:var(--purple);">🎧 Audio generation</h4>
+        <p style="font-size:0.95em;">Music (Suno, Udio), speech (ElevenLabs). Diffusion on audio spectrograms.</p>
+      </div>
+      <div class="metric-card">
+        <h4 style="color:var(--green);">🧬 Protein & drug design</h4>
+        <p style="font-size:0.95em;">RFdiffusion generates novel proteins from functional descriptions.</p>
+      </div>
+      <div class="metric-card">
+        <h4 style="color:var(--yellow);">📐 3D shapes</h4>
+        <p style="font-size:0.95em;">Meshes for architecture, gaming, industrial design. Text → CAD model.</p>
+      </div>
+      <div class="metric-card">
+        <h4 style="color:#8b5cf6;">🩺 Medical imaging</h4>
+        <p style="font-size:0.95em;">Data augmentation for rare diseases, synthetic training data, image enhancement.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary -->
+  <div class="section emphasis pink">
+    <h2 class="panel-title">🎯 Everything In One Paragraph</h2>
+
+    <div style="background:rgba(15,23,42,0.8); padding:25px; border-radius:10px;">
+      <p style="line-height:2; font-size:1.05em;">
+        A <b>diffusion model</b> generates images by learning to reverse the process of adding noise. Because "add noise" is trivial, we can manufacture unlimited training data: from any image, produce noisier and less-noisy versions, and train a <b>denoiser</b> (a <b>U-Net</b>-shaped network) to predict the noise. At generation, start with pure random noise and iteratively apply the denoiser — over ~1000 tiny cleanups, a coherent image emerges, like Michelangelo chipping David out of marble. To <b>steer</b> generation with a text prompt, we use <b>CLIP</b>: trained on 400M image-caption pairs using a contrastive loss, it places every text and image into the same "concept museum". At generation, the user's prompt is CLIP-embedded and fed to the denoiser at every step through <b>cross-attention</b>, acting as a GPS voice that guides denoising toward the described concept. To make this fast on a laptop, <b>latent diffusion</b> compresses images 256× before denoising, then decodes back at the end. This is the architecture behind Midjourney, DALL·E, Stable Diffusion, and Sora.
+      </p>
+    </div>
+
+    <div class="callout-blue mt-20">
+      <h4>🚀 A closing thought</h4>
+      <p>What strikes me about diffusion is how <b>elegant the core idea is</b>. Flip a hard problem (generate from nothing) into an easy one (denoise a little bit), iterate a thousand times, get something no one has ever seen. That trick — "solve hard by iterating easy" — is one of the most beautiful patterns in ML. It's how LLMs write essays, how AlphaGo plays, and how diffusion paints. Once you see the pattern, you'll notice it everywhere.</p>
+    </div>
+  </div>
+
+  <div class="pager">
+    <a href="part7.html">
+      <span class="label">← Previous</span>
+      <span class="title">Part 7: LLMs, RAG & Fine-Tuning</span>
+    </a>
+    <a href="part9.html" class="next">
+      <span class="label">Next →</span>
+      <span class="title">Part 9: Capstone</span>
+    </a>
+  </div>
+
+</div>
+
+<script>
+// Draw a stylized dome scene
+function drawBaseImage(ctx, w, h) {
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, '#3b82f6');
+  grad.addColorStop(0.6, '#93c5fd');
+  grad.addColorStop(1, '#dbeafe');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.fillStyle = '#4d7c0f';
+  ctx.fillRect(0, h*0.75, w, h*0.25);
+
+  const cx = w/2;
+  const bB = h*0.75;
+  const bT = h*0.45;
+
+  ctx.fillStyle = '#d6d3d1';
+  ctx.fillRect(cx - w*0.35, bB, w*0.7, h*0.05);
+  ctx.fillStyle = '#a8a29e';
+  ctx.fillRect(cx - w*0.32, bB - h*0.02, w*0.64, h*0.02);
+
+  ctx.fillStyle = '#f5f5f4';
+  ctx.fillRect(cx - w*0.28, bT, w*0.56, bB - bT);
+
+  ctx.fillStyle = '#e7e5e4';
+  const colCount = 6;
+  const colW = w*0.035;
+  const colSp = (w*0.56 - colCount*colW) / (colCount+1);
+  for (let i = 0; i < colCount; i++) {
+    const cxCol = cx - w*0.28 + colSp + i*(colW + colSp);
+    ctx.fillRect(cxCol, bT + h*0.02, colW, bB - bT - h*0.04);
+  }
+
+  ctx.fillStyle = '#d6d3d1';
+  ctx.fillRect(cx - w*0.30, bT - h*0.03, w*0.60, h*0.05);
+
+  ctx.fillStyle = '#e7e5e4';
+  ctx.beginPath();
+  ctx.arc(cx, bT - h*0.03, w*0.16, Math.PI, 2*Math.PI);
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(120,113,108,0.3)';
+  ctx.beginPath();
+  ctx.arc(cx, bT - h*0.03, w*0.16, Math.PI, 1.35*Math.PI);
+  ctx.fill();
+
+  ctx.fillStyle = '#d6d3d1';
+  ctx.fillRect(cx - w*0.015, bT - h*0.22, w*0.03, h*0.04);
+
+  ctx.fillStyle = '#166534';
+  ctx.beginPath(); ctx.arc(w*0.1, h*0.72, w*0.06, 0, 2*Math.PI); ctx.fill();
+  ctx.beginPath(); ctx.arc(w*0.9, h*0.72, w*0.06, 0, 2*Math.PI); ctx.fill();
+}
+
+function addNoise(ctx, w, h, level) {
+  if (level <= 0) return;
+  const imgData = ctx.getImageData(0, 0, w, h);
+  const data = imgData.data;
+  const strength = level * 255;
+  for (let i = 0; i < data.length; i += 4) {
+    const n = (Math.random() - 0.5) * 2 * strength;
+    data[i]   = Math.max(0, Math.min(255, data[i]   * (1-level) + (127 + n) * level));
+    data[i+1] = Math.max(0, Math.min(255, data[i+1] * (1-level) + (127 + n) * level));
+    data[i+2] = Math.max(0, Math.min(255, data[i+2] * (1-level) + (127 + n) * level));
+  }
+  ctx.putImageData(imgData, 0, 0);
+}
+
+// Noise demo
+const noiseCanvas = document.getElementById('noise-canvas');
+const noiseCtx = noiseCanvas.getContext('2d');
+
+function drawNoisy() {
+  const level = parseFloat(document.getElementById('noise-slider').value);
+  document.getElementById('noise-val').textContent = level.toFixed(2);
+  drawBaseImage(noiseCtx, noiseCanvas.width, noiseCanvas.height);
+  addNoise(noiseCtx, noiseCanvas.width, noiseCanvas.height, level);
+}
+drawNoisy();
+
+// Generation demo
+const genCanvas = document.getElementById('gen-canvas');
+const genCtx = genCanvas.getContext('2d');
+let genRunning = false;
+let genStep = 0;
+const totalSteps = 50;
+
+function resetGeneration() {
+  genRunning = false;
+  genStep = 0;
+  const imgData = genCtx.createImageData(genCanvas.width, genCanvas.height);
+  const d = imgData.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const v = Math.floor(Math.random() * 256);
+    d[i] = v; d[i+1] = v; d[i+2] = v; d[i+3] = 255;
+  }
+  genCtx.putImageData(imgData, 0, 0);
+  document.getElementById('gen-label').textContent = 'Pure noise. Press Start.';
+  document.getElementById('step-count').textContent = '0 / ' + totalSteps;
+}
+
+function startGeneration() {
+  if (genRunning) return;
+  resetGeneration();
+  genRunning = true;
+  animateGeneration();
+}
+
+function animateGeneration() {
+  if (!genRunning || genStep >= totalSteps) {
+    genRunning = false;
+    document.getElementById('gen-label').textContent = '✨ Generation complete!';
+    return;
+  }
+  genStep++;
+  const progress = genStep / totalSteps;
+  const cleanCanvas = document.createElement('canvas');
+  cleanCanvas.width = genCanvas.width;
+  cleanCanvas.height = genCanvas.height;
+  const cleanCtx = cleanCanvas.getContext('2d');
+  drawBaseImage(cleanCtx, genCanvas.width, genCanvas.height);
+
+  const noiseLevel = 1 - progress;
+  addNoise(cleanCtx, genCanvas.width, genCanvas.height, noiseLevel);
+  genCtx.drawImage(cleanCanvas, 0, 0);
+
+  document.getElementById('gen-label').textContent = `Denoising step ${genStep} — noise level: ${noiseLevel.toFixed(2)}`;
+  document.getElementById('step-count').textContent = genStep + ' / ' + totalSteps;
+
+  setTimeout(animateGeneration, 120);
+}
+resetGeneration();
+</script>
+</body>
+</html>

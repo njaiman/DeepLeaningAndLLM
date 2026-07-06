@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deep Learning, Intuitively — A Complete Interactive Guide</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<nav class="topnav">
+  <div class="logo" onclick="location.href='index.html'">🧠 Deep Learning, Intuitively</div>
+  <div class="nav-links">
+    <a href="#toc">Table of Contents</a>
+    <a href="#about">About</a>
+    <a href="part1.html" class="home-btn">Start Reading →</a>
+  </div>
+</nav>
+
+<div class="container-wide">
+
+  <!-- Hero -->
+  <div class="hero">
+    <h1>Deep Learning, Intuitively</h1>
+    <p class="subtitle">
+      A complete interactive guide to modern AI — from a single neuron all the way to diffusion models.
+      No math prerequisites. Just intuition, analogies, and lots of interactive demos.
+    </p>
+    <div style="margin-top:30px;">
+      <a href="part1.html" style="text-decoration:none;"><button style="font-size:1.1em; padding:14px 28px;">▶ Start with Part 1</button></a>
+      <a href="#toc" style="text-decoration:none;"><button class="secondary" style="font-size:1.1em; padding:14px 28px;">📖 Browse the TOC</button></a>
+    </div>
+  </div>
+
+  <!-- What you'll learn -->
+  <div class="section" id="about">
+    <h2 class="panel-title">🎯 What This Guide Is</h2>
+    <p style="font-size:1.05em; max-width:800px; margin:0 auto 15px; text-align:center;">
+      This is a nine-part series that builds up your understanding of deep learning from first principles, in the order that makes the concepts <em>click</em>.
+      Every part has interactive visualizations, worked examples, and hands-on demos you can play with.
+    </p>
+
+    <div class="grid-3 mt-30">
+      <div class="metric-card">
+        <h4 style="color:var(--blue);">🎨 Interactive throughout</h4>
+        <p>Sliders, clickable diagrams, and live demos. Play with attention weights, watch a network train in real-time, see an image emerge from noise.</p>
+      </div>
+      <div class="metric-card">
+        <h4 style="color:var(--pink);">🧠 Intuition-first</h4>
+        <p>Every concept is anchored in a concrete analogy. Neurons as workers, transformers as meetings, diffusion as sculpting marble.</p>
+      </div>
+      <div class="metric-card">
+        <h4 style="color:var(--green-light);">🏗️ Building blocks in order</h4>
+        <p>Each part builds on the last. By part 9, you'll understand everything from a single neuron to how Midjourney paints.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Table of Contents -->
+  <div class="section" id="toc">
+    <h2 class="panel-title">📖 Table of Contents</h2>
+    <p style="text-align:center; color:var(--text-mute); margin-bottom:30px;">Nine parts. Read them in order for the full journey, or jump to what you need.</p>
+
+    <div class="toc-grid">
+
+      <a href="part1.html" class="toc-card">
+        <div class="num">1</div>
+        <div class="icon">🧠</div>
+        <div class="title">Neural Network Fundamentals</div>
+        <div class="desc">What neurons, layers, weights, activation functions are — and how to count the parameters in any network.</div>
+        <div class="tag">Foundational</div>
+      </a>
+
+      <a href="part2.html" class="toc-card">
+        <div class="num">2</div>
+        <div class="icon">📉</div>
+        <div class="title">How Networks Learn</div>
+        <div class="desc">Training, loss functions (cross-entropy, pinball), gradient descent, backpropagation, and SGD — the whole training loop.</div>
+        <div class="tag">Foundational</div>
+      </a>
+
+      <a href="part3.html" class="toc-card">
+        <div class="num">3</div>
+        <div class="icon">👁️</div>
+        <div class="title">Deep Learning for Computer Vision</div>
+        <div class="desc">Tensors, image identification, CNNs, flattening, epochs, overfitting, and regularization — how machines learn to see.</div>
+        <div class="tag">Computer Vision</div>
+      </a>
+
+      <a href="part4.html" class="toc-card">
+        <div class="num">4</div>
+        <div class="icon">💬</div>
+        <div class="title">Deep Learning for Natural Language</div>
+        <div class="desc">Text preprocessing, tokenization, indexing, bag of words, and the transition to deep neural networks for text.</div>
+        <div class="tag">NLP</div>
+      </a>
+
+      <a href="part5.html" class="toc-card">
+        <div class="num">5</div>
+        <div class="icon">✨</div>
+        <div class="title">Word Embeddings</div>
+        <div class="desc">How words become vectors, why "king − man + woman ≈ queen", and the geometry of meaning.</div>
+        <div class="tag">NLP</div>
+      </a>
+
+      <a href="part6.html" class="toc-card">
+        <div class="num">6</div>
+        <div class="icon">🤖</div>
+        <div class="title">Transformers</div>
+        <div class="desc">Self-attention, Q/K/V, multi-head attention, and positional encoding — the architecture behind every modern AI system.</div>
+        <div class="tag">Architecture</div>
+      </a>
+
+      <a href="part7.html" class="toc-card">
+        <div class="num">7</div>
+        <div class="icon">🎓</div>
+        <div class="title">LLMs, RAG & Fine-Tuning</div>
+        <div class="desc">How ChatGPT was built, the adaptation ladder (zero-shot, few-shot, RAG, fine-tuning), and the LoRA trick that makes it affordable.</div>
+        <div class="tag">LLMs</div>
+      </a>
+
+      <a href="part8.html" class="toc-card">
+        <div class="num">8</div>
+        <div class="icon">🎨</div>
+        <div class="title">Diffusion Models</div>
+        <div class="desc">How Midjourney, DALL·E, and Sora work — the Michelangelo trick of iteratively removing noise to reveal an image.</div>
+        <div class="tag">Generative AI</div>
+      </a>
+
+      <a href="part9.html" class="toc-card">
+        <div class="num">9</div>
+        <div class="icon">🎯</div>
+        <div class="title">Putting It All Together</div>
+        <div class="desc">A capstone summary. How every architecture connects, when to use what, and where the field is heading.</div>
+        <div class="tag">Capstone</div>
+      </a>
+
+    </div>
+  </div>
+
+  <!-- Learning paths -->
+  <div class="series-banner">
+    <h3>🗺️ Suggested reading paths</h3>
+    <div class="grid-3 mt-20" style="text-align:left;">
+      <div>
+        <h4 style="color:var(--blue);">📚 Complete journey</h4>
+        <p style="font-size:0.95em;">Parts 1 → 9 in order. Best for building deep understanding from scratch. Give yourself a couple of weekends.</p>
+      </div>
+      <div>
+        <h4 style="color:var(--pink);">⚡ LLM fast track</h4>
+        <p style="font-size:0.95em;">Parts 5 → 6 → 7. If you already know basics and want to understand ChatGPT-class systems.</p>
+      </div>
+      <div>
+        <h4 style="color:var(--green-light);">🎨 Generative AI focus</h4>
+        <p style="font-size:0.95em;">Parts 3 → 6 → 8. If your interest is in image, video, and creative AI generation.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="text-center" style="padding:40px 20px; color:var(--text-mute); font-size:0.9em;">
+    <p>A complete interactive guide to modern deep learning · Nine parts · Fully self-contained</p>
+    <p style="margin-top:8px;">Best experienced in Chrome, Firefox, Safari, or Edge on desktop. Interactive elements need JavaScript.</p>
+  </div>
+
+</div>
+
+</body>
+</html>

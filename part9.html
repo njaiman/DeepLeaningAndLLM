@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Part 9: Putting It All Together</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<nav class="topnav">
+  <div class="logo" onclick="location.href='index.html'">🧠 Deep Learning, Intuitively</div>
+  <div class="nav-links">
+    <a href="part8.html">← Diffusion</a>
+    <a href="index.html#toc">TOC</a>
+    <a href="index.html" class="home-btn">🏠 Home</a>
+  </div>
+</nav>
+
+<div class="container">
+
+  <h1>🎯 Putting It All Together</h1>
+  <p class="subtitle">Part 9 of 9 · Capstone — how it all connects and where it's going</p>
+
+  <div class="callout-blue">
+    <h4>🎉 You made it!</h4>
+    <p>Eight parts of intuition-building. Neurons to gradient descent, CNNs to embeddings, transformers to LLMs to diffusion. This final part connects all the dots. You'll leave with a mental map of modern AI's architectural landscape and a sense of where it's headed next.</p>
+  </div>
+
+  <!-- The Big Picture -->
+  <div class="section emphasis purple">
+    <h2 class="panel-title">🗺️ The Big Picture: One Idea, Endless Variations</h2>
+
+    <p style="font-size:1.1em;">Look back at everything we've covered. Notice how much of it is really <b>the same idea</b> applied to different problems:</p>
+
+    <div class="grid-2 mt-20">
+      <div class="metric-card">
+        <h4 style="color:var(--blue);">The universal recipe</h4>
+        <ol style="line-height:1.9; padding-left:22px; font-size:0.95em;">
+          <li>Take some kind of input</li>
+          <li>Turn it into numbers (embeddings or tensors)</li>
+          <li>Pass through many layers that transform those numbers</li>
+          <li>Compare output to target using a loss</li>
+          <li>Backprop to adjust every weight slightly</li>
+          <li>Repeat on millions of examples</li>
+        </ol>
+      </div>
+      <div class="metric-card">
+        <h4 style="color:var(--pink);">The variations</h4>
+        <ul style="line-height:1.9; padding-left:22px; font-size:0.95em;">
+          <li><b>CNN</b> — layers slide filters across pixels</li>
+          <li><b>Transformer</b> — layers use self-attention across tokens</li>
+          <li><b>LLM</b> — transformer + causal mask + massive scale</li>
+          <li><b>Diffusion</b> — trained to reverse noise-adding</li>
+          <li><b>RAG</b> — LLM + document retrieval</li>
+          <li><b>Fine-tuning</b> — small updates to a pretrained model</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout-pink mt-20">
+      <h4>🎯 The pattern that emerges</h4>
+      <p>Every architecture in this series is trying to answer one question: <b>"How do we turn input X into output Y, learning the transformation from examples?"</b> The differences come from what X and Y are and what structural priors are built in. But the machinery is remarkably unified: layers, weights, backprop, and scale.</p>
+    </div>
+  </div>
+
+  <!-- Evolution timeline -->
+  <div class="section">
+    <h2 class="panel-title">📅 The Journey You Just Took</h2>
+
+    <p>Here's how the parts build on each other:</p>
+
+    <svg viewBox="0 0 900 480" style="background:rgba(15,23,42,0.5); border-radius:8px;">
+      <text x="450" y="30" fill="#e2e8f0" font-size="14" font-weight="bold" text-anchor="middle">The building blocks, in dependency order</text>
+
+      <!-- Foundational -->
+      <g transform="translate(30, 60)">
+        <rect width="840" height="90" rx="10" fill="rgba(96,165,250,0.08)" stroke="#60a5fa" stroke-width="1"/>
+        <text x="420" y="25" fill="#60a5fa" font-size="13" font-weight="bold" text-anchor="middle">FOUNDATIONS (Parts 1-2)</text>
+        <rect x="30" y="40" width="180" height="40" rx="6" fill="rgba(96,165,250,0.25)" stroke="#60a5fa"/>
+        <text x="120" y="65" fill="white" font-size="11" text-anchor="middle" font-weight="bold">Part 1: Neurons & Layers</text>
+        <rect x="230" y="40" width="180" height="40" rx="6" fill="rgba(96,165,250,0.25)" stroke="#60a5fa"/>
+        <text x="320" y="65" fill="white" font-size="11" text-anchor="middle" font-weight="bold">Part 2: Training Loop</text>
+        <text x="600" y="65" fill="#94a3b8" font-size="11" text-anchor="middle" font-style="italic">The machinery underneath everything</text>
+      </g>
+
+      <path d="M 450 155 L 450 175" stroke="#94a3b8" stroke-width="2" marker-end="url(#cap-a)"/>
+
+      <!-- Domain specialization -->
+      <g transform="translate(30, 180)">
+        <rect width="840" height="90" rx="10" fill="rgba(167,139,250,0.08)" stroke="#a78bfa" stroke-width="1"/>
+        <text x="420" y="25" fill="#a78bfa" font-size="13" font-weight="bold" text-anchor="middle">DOMAIN SPECIALIZATION (Parts 3-5)</text>
+        <rect x="30" y="40" width="180" height="40" rx="6" fill="rgba(167,139,250,0.25)" stroke="#a78bfa"/>
+        <text x="120" y="65" fill="white" font-size="11" text-anchor="middle" font-weight="bold">Part 3: Vision (CNNs)</text>
+        <rect x="230" y="40" width="180" height="40" rx="6" fill="rgba(167,139,250,0.25)" stroke="#a78bfa"/>
+        <text x="320" y="65" fill="white" font-size="11" text-anchor="middle" font-weight="bold">Part 4: NLP Fundamentals</text>
+        <rect x="430" y="40" width="180" height="40" rx="6" fill="rgba(167,139,250,0.25)" stroke="#a78bfa"/>
+        <text x="520" y="65" fill="white" font-size="11" text-anchor="middle" font-weight="bold">Part 5: Embeddings</text>
+        <text x="750" y="65" fill="#94a3b8" font-size="11" text-anchor="middle" font-style="italic">Applied to images & text</text>
+      </g>
+
+      <path d="M 450 275 L 450 295" stroke="#94a3b8" stroke-width="2" marker-end="url(#cap-a)"/>
+
+      <!-- Modern architecture -->
+      <g transform="translate(30, 300)">
+        <rect width="840" height="90" rx="10" fill="rgba(244,114,182,0.08)" stroke="#f472b6" stroke-width="1"/>
+        <text x="420" y="25" fill="#f472b6" font-size="13" font-weight="bold" text-anchor="middle">MODERN ARCHITECTURE (Parts 6-7)</text>
+        <rect x="130" y="40" width="220" height="40" rx="6" fill="rgba(244,114,182,0.25)" stroke="#f472b6"/>
+        <text x="240" y="65" fill="white" font-size="11" text-anchor="middle" font-weight="bold">Part 6: Transformers</text>
+        <rect x="380" y="40" width="220" height="40" rx="6" fill="rgba(244,114,182,0.25)" stroke="#f472b6"/>
+        <text x="490" y="65" fill="white" font-size="11" text-anchor="middle" font-weight="bold">Part 7: LLMs + RAG + Fine-tune</text>
+        <text x="700" y="65" fill="#94a3b8" font-size="11" text-anchor="middle" font-style="italic">The Big Bang of 2017-2023</text>
+      </g>
+
+      <path d="M 450 395 L 450 415" stroke="#94a3b8" stroke-width="2" marker-end="url(#cap-a)"/>
+
+      <!-- Generative -->
+      <g transform="translate(30, 420)">
+        <rect width="840" height="50" rx="10" fill="rgba(251,191,36,0.08)" stroke="#fbbf24" stroke-width="1"/>
+        <text x="200" y="25" fill="#fbbf24" font-size="13" font-weight="bold" text-anchor="middle">GENERATIVE AI (Part 8)</text>
+        <rect x="330" y="10" width="220" height="30" rx="6" fill="rgba(251,191,36,0.25)" stroke="#fbbf24"/>
+        <text x="440" y="30" fill="white" font-size="11" text-anchor="middle" font-weight="bold">Part 8: Diffusion Models</text>
+        <text x="700" y="30" fill="#94a3b8" font-size="11" text-anchor="middle" font-style="italic">Text-to-image, video, more</text>
+      </g>
+
+      <defs>
+        <marker id="cap-a" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#94a3b8"/></marker>
+      </defs>
+    </svg>
+  </div>
+
+  <!-- The Big Insights -->
+  <div class="section">
+    <h2 class="panel-title">💡 The Big Insights You Now Have</h2>
+
+    <div class="grid-2">
+      <div class="metric-card" style="border-color:var(--blue);">
+        <h4 style="color:var(--blue);">🧠 Deep learning is layered pattern extraction</h4>
+        <p>Every network — CNN, transformer, diffusion — is doing the same thing: <b>successive layers extract increasingly abstract patterns</b>. Early layers see edges/tokens. Deep layers see objects/concepts. That's why "deep" matters.</p>
+      </div>
+      <div class="metric-card" style="border-color:var(--purple);">
+        <h4 style="color:var(--purple);">📐 Meaning is geometry</h4>
+        <p>Words become vectors. Images become vectors. Users become vectors. Once things are vectors, "similar" and "different" become <b>distances in space</b> — computable, comparable, learnable. This is the single most important idea in modern AI.</p>
+      </div>
+      <div class="metric-card" style="border-color:var(--pink);">
+        <h4 style="color:var(--pink);">🎯 Attention is decision-making about relevance</h4>
+        <p>The transformer's superpower: for every element, decide <b>who matters</b>. This one idea — self-attention — generalizes across text, images, protein sequences, video frames, and tabular data.</p>
+      </div>
+      <div class="metric-card" style="border-color:var(--yellow);">
+        <h4 style="color:var(--yellow);">📊 Scale changes everything</h4>
+        <p>The same architecture at 100M vs 100B parameters isn't a quantitative difference — it's qualitative. Chain-of-thought reasoning, in-context learning, code generation — these <b>emerged</b> from scale. Nobody engineered them explicitly.</p>
+      </div>
+      <div class="metric-card" style="border-color:var(--green);">
+        <h4 style="color:var(--green-light);">🔄 Iterate easy problems, don't solve hard ones</h4>
+        <p>LLMs generate one word at a time. Diffusion denoises one small step at a time. Instead of solving "generate a novel" or "generate an image", we solve "predict next word" and "reduce noise slightly" — <b>a thousand times</b>. Iteration + scale = magic.</p>
+      </div>
+      <div class="metric-card" style="border-color:#8b5cf6;">
+        <h4 style="color:#8b5cf6;">🌐 Self-supervision unlocked everything</h4>
+        <p>The big shift wasn't better architecture — it was <b>learning from data without labels</b>. Predicting the next word (LLMs) or masked pixels (BERT) or the noise added to an image (diffusion) creates infinite training data from raw text and images. That's the real revolution.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- When to use what -->
+  <div class="section">
+    <h2 class="panel-title">🧭 When to Use What: Quick Reference</h2>
+
+    <p>The full architecture landscape at a glance:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Task</th><th>Go-to architecture</th><th>Why</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>Predict a number from tabular data</b></td>
+          <td>Feedforward DNN or gradient boosting</td>
+          <td>Simple structure, no strong spatial/sequential priors needed</td>
+        </tr>
+        <tr>
+          <td><b>Classify or detect objects in images</b></td>
+          <td>CNN (ResNet) or Vision Transformer</td>
+          <td>Spatial locality matters; CNNs and ViT respect that</td>
+        </tr>
+        <tr>
+          <td><b>Understand or classify text</b></td>
+          <td>Encoder transformer (BERT-class)</td>
+          <td>Bidirectional context, great for classification</td>
+        </tr>
+        <tr>
+          <td><b>Generate text or code</b></td>
+          <td>Decoder LLM (GPT-class)</td>
+          <td>Causal masking makes it autoregressive</td>
+        </tr>
+        <tr>
+          <td><b>Answer questions with your data</b></td>
+          <td>LLM + RAG</td>
+          <td>Grounded answers, auditable, no retraining</td>
+        </tr>
+        <tr>
+          <td><b>Adopt a specific writing style</b></td>
+          <td>Fine-tune LLM with LoRA</td>
+          <td>Style is a weight-level pattern, not knowledge</td>
+        </tr>
+        <tr>
+          <td><b>Generate images from text</b></td>
+          <td>Diffusion + CLIP conditioning</td>
+          <td>Iterative denoising is stable to train</td>
+        </tr>
+        <tr>
+          <td><b>Generate video</b></td>
+          <td>Diffusion on spacetime patches</td>
+          <td>Same trick, one more dimension</td>
+        </tr>
+        <tr>
+          <td><b>Recommend items to users</b></td>
+          <td>Embedding-based nearest neighbor</td>
+          <td>Users and items in shared space</td>
+        </tr>
+        <tr>
+          <td><b>Detect anomalies</b></td>
+          <td>Embedding + distance thresholds</td>
+          <td>Normal cases cluster; outliers stick out</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- What's next -->
+  <div class="section emphasis pink">
+    <h2 class="panel-title">🔮 Where the Field Is Heading</h2>
+
+    <p>The trends worth watching over the next 2-5 years:</p>
+
+    <div class="grid-2">
+      <div class="metric-card">
+        <h4 style="color:var(--blue);">🌐 Multimodal foundation models</h4>
+        <p>One model handling text, images, audio, video, tabular data — all as unified token streams. GPT-4V, Gemini, Claude 3 are early examples. The Q/K/V machinery from Part 6 doesn't care what modality the tokens came from.</p>
+      </div>
+      <div class="metric-card">
+        <h4 style="color:var(--purple);">🤖 Agentic AI</h4>
+        <p>LLMs that can use tools, browse the web, execute code, plan multi-step actions. Not just answering questions — <b>doing things</b>. This shifts the interface from "chat" to "delegate".</p>
+      </div>
+      <div class="metric-card">
+        <h4 style="color:var(--pink);">🎬 Real-time generation</h4>
+        <p>Diffusion models that generate video in real-time. Interactive image editing. Voice cloning that runs on your phone. The compute costs are dropping ~2× per year.</p>
+      </div>
+      <div class="metric-card">
+        <h4 style="color:var(--green);">🧬 Scientific applications</h4>
+        <p>Protein folding (AlphaFold), drug design, materials discovery, climate modeling. The same architectures that generate cat pictures now generate novel enzymes and battery chemistries.</p>
+      </div>
+      <div class="metric-card">
+        <h4 style="color:var(--yellow);">📦 On-device models</h4>
+        <p>Small, fast models (7B parameters and under) that run locally. Privacy-preserving, low-latency. The gap between "runs on your laptop" and "requires GPU cluster" is closing.</p>
+      </div>
+      <div class="metric-card">
+        <h4 style="color:#8b5cf6;">⚖️ Safety, alignment, oversight</h4>
+        <p>As models get more capable, ensuring they do what humans actually want (not what they were literally told) becomes the central problem. Interpretability research, red-teaming, guardrails. This is where a lot of top talent is now moving.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Final thoughts -->
+  <div class="section emphasis blue">
+    <h2 class="panel-title">🎓 Final Thoughts</h2>
+
+    <p style="font-size:1.05em;">If you take just three things from this whole series, take these:</p>
+
+    <div class="callout-pink" style="margin-top:20px;">
+      <h4>1. The math is simpler than it looks</h4>
+      <p>Every "cutting-edge" system in this series boils down to a small number of simple operations — dot products, softmax, gradient descent, weighted sums. The apparent complexity comes from <b>scale</b> and <b>composition</b>, not from any single fancy equation. If you understood Parts 1-2, you've seen 80% of the actual machinery underneath GPT-4.</p>
+    </div>
+
+    <div class="callout-blue" style="margin-top:15px;">
+      <h4>2. Analogies matter more than formulas</h4>
+      <p>You'll forget the exact form of the softmax attention formula. That's fine. But if you remember that transformers are like <b>a meeting where each word attends to relevant others</b>, or that diffusion is <b>Michelangelo revealing the sculpture inside the marble</b>, those mental models will carry you through papers, product decisions, and conversations for years.</p>
+    </div>
+
+    <div class="callout-green" style="margin-top:15px;">
+      <h4>3. The best way to learn more is to build</h4>
+      <p>Pick a problem in your world. Load a pretrained model. Try RAG on your documents. Fine-tune with LoRA. Break things. Every hour of hands-on experimentation is worth ten hours of reading. The tools have never been more accessible — Hugging Face, PyTorch, LangChain, LlamaIndex, all free.</p>
+    </div>
+  </div>
+
+  <!-- Complete map -->
+  <div class="section">
+    <h2 class="panel-title">📚 The Complete Map of Concepts</h2>
+
+    <p>Here's every concept you now have a mental model for. If any look unfamiliar, revisit that part:</p>
+
+    <div class="grid-3">
+      <div class="metric-card">
+        <h4 style="color:var(--blue);">Part 1: Fundamentals</h4>
+        <p style="font-size:0.9em;">Neuron, weight, bias, activation function (ReLU, sigmoid, tanh), input/hidden/output layer, dense layer, parameter counting</p>
+      </div>
+      <div class="metric-card">
+        <h4 style="color:var(--blue);">Part 2: Training</h4>
+        <p style="font-size:0.9em;">Forward pass, loss function (MSE, cross-entropy, pinball), gradient descent, learning rate, backpropagation, chain rule, SGD, mini-batches</p>
+      </div>
+      <div class="metric-card">
+        <h4 style="color:var(--purple);">Part 3: Vision</h4>
+        <p style="font-size:0.9em;">Tensor, pixel encoding, RGB, flattening, CNN, convolutional filter, feature map, epoch, iteration, underfitting, overfitting, regularization (L1/L2, dropout, batch norm, early stopping, data augmentation)</p>
+      </div>
+      <div class="metric-card">
+        <h4 style="color:var(--purple);">Part 4: NLP Basics</h4>
+        <p style="font-size:0.9em;">Tokenization, indexing, vocabulary, one-hot encoding, stopwords, stemming, lemmatization, bag-of-words, TF-IDF, transfer learning</p>
+      </div>
+      <div class="metric-card">
+        <h4 style="color:var(--purple);">Part 5: Embeddings</h4>
+        <p style="font-size:0.9em;">Dense vs sparse vectors, semantic distance, co-occurrence matrix, GloVe, cosine similarity, word2vec, vector arithmetic (king − man + woman = queen)</p>
+      </div>
+      <div class="metric-card">
+        <h4 style="color:var(--pink);">Part 6: Transformers</h4>
+        <p style="font-size:0.9em;">Self-attention, query/key/value, dot-product attention, softmax normalization, multi-head attention, positional encoding, contextual embedding, encoder blocks, stacking</p>
+      </div>
+      <div class="metric-card">
+        <h4 style="color:var(--pink);">Part 7: LLMs</h4>
+        <p style="font-size:0.9em;">Causal masking, next-word prediction, decoding (greedy, top-k, top-p, temperature), instruction tuning, SFT, RLHF, reward model, PPO, adaptation ladder, RAG, vector database, fine-tuning, LoRA</p>
+      </div>
+      <div class="metric-card">
+        <h4 style="color:var(--yellow);">Part 8: Diffusion</h4>
+        <p style="font-size:0.9em;">Forward/reverse diffusion, noise prediction, U-Net, skip connections, encoder-decoder, CLIP, contrastive loss, cross-attention conditioning, latent diffusion</p>
+      </div>
+      <div class="metric-card">
+        <h4 style="color:var(--green);">Part 9: Synthesis</h4>
+        <p style="font-size:0.9em;">Architecture selection, task-to-model matching, self-supervised learning, emergent capabilities, foundation models, multimodal AI, agentic systems</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Closing -->
+  <div class="section emphasis purple" style="text-align:center;">
+    <h2 class="panel-title">🚀 That's It. You're Done.</h2>
+
+    <p style="font-size:1.1em; max-width:700px; margin:20px auto;">
+      Nine parts. A complete intuitive foundation in modern deep learning. You now have the mental models to read papers, evaluate products, make architectural decisions, and hold your own in conversations at any technical depth.
+    </p>
+
+    <p style="font-size:1.05em; color:var(--text-mute); max-width:700px; margin:20px auto;">
+      The field will change fast. New architectures will emerge. But the fundamentals in these nine parts — <b>layers, weights, backprop, embeddings, attention, self-supervision, iteration + scale</b> — will remain the vocabulary through which every new development gets explained. You now speak it fluently.
+    </p>
+
+    <div style="margin-top:30px;">
+      <a href="index.html" style="text-decoration:none;"><button style="font-size:1.1em; padding:14px 28px;">🏠 Back to Home</button></a>
+      <a href="part1.html" style="text-decoration:none;"><button class="secondary" style="font-size:1.1em; padding:14px 28px;">↺ Read Again from Part 1</button></a>
+    </div>
+  </div>
+
+  <div class="pager">
+    <a href="part8.html">
+      <span class="label">← Previous</span>
+      <span class="title">Part 8: Diffusion Models</span>
+    </a>
+    <a href="index.html" class="next">
+      <span class="label">Next →</span>
+      <span class="title">🏠 Back to Home</span>
+    </a>
+  </div>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Part 7: LLMs, RAG & Fine-Tuning</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<nav class="topnav">
+  <div class="logo" onclick="location.href='index.html'">🧠 Deep Learning, Intuitively</div>
+  <div class="nav-links">
+    <a href="part6.html">← Transformers</a>
+    <a href="index.html#toc">TOC</a>
+    <a href="part8.html">Next: Diffusion →</a>
+    <a href="index.html" class="home-btn">🏠 Home</a>
+  </div>
+</nav>
+
+<div class="container">
+
+  <h1>🎓 LLMs, RAG & Fine-Tuning</h1>
+  <p class="subtitle">Part 7 of 9 · How ChatGPT was born and how to adapt it to your use case</p>
+
+  <div class="callout-blue">
+    <h4>🎯 The map for today</h4>
+    <p>We take the transformer machinery from Part 6 and ask three questions: <b>(1)</b> What happens when you scale it up massively and give it one job — predict the next word? That's an LLM. <b>(2)</b> How do you get an LLM to actually be helpful? That's instruction tuning, RAG, and fine-tuning. <b>(3)</b> Which do you use when? That's the decision framework.</p>
+  </div>
+
+  <!-- What is an LLM -->
+  <div class="section">
+    <h2 class="panel-title">🏆 What IS an LLM, Really?</h2>
+
+    <p style="font-size:1.1em;">Picture a <b>chess grandmaster</b>. They've played millions of games. When you show them a position, they don't consciously reason move by move — they just <b>know</b> what to play. Pattern recognition at superhuman scale.</p>
+
+    <p>An LLM is exactly that, but for <b>words</b>. It has "read" a huge fraction of the internet. Its one job: given everything you've written so far, predict the very next word. That's it.</p>
+
+    <div class="callout-pink">
+      <h4>💡 Say this out loud, because it's shocking</h4>
+      <p>ChatGPT, Claude, Gemini — every one of them — are, at their core, doing <b>nothing more than predicting the next word</b>. Over and over. But because they were trained on essentially the entire written corpus of humanity, their predictions capture grammar, style, factual knowledge, reasoning, empathy, humor, and coding ability. All of that <b>falls out</b> as a byproduct of being really good at "what word comes next".</p>
+    </div>
+  </div>
+
+  <!-- Causal masking -->
+  <div class="section">
+    <h2 class="panel-title">🙈 The Trick That Makes Training Possible: Causal Masking</h2>
+
+    <p>Every word looks at every other word in self-attention. But if we're training to predict the next word — and every word can see the whole sentence — the model can just <b>look ahead and cheat</b>.</p>
+
+    <div class="callout">
+      <h4>🎯 The blindfolded student analogy</h4>
+      <p>Imagine training a student on fill-in-the-blank quizzes, but you accidentally left the answer key visible next to the blank. They'll copy the answer, ace the test, and learn zero. To actually train them, <b>physically cover the future words</b> so they must predict from what came before.</p>
+    </div>
+
+    <p>The fix: <b>zero out</b> the top-right triangle of the attention matrix (future positions) and renormalize. Now each word can only look at itself and what came before.</p>
+
+    <svg viewBox="0 0 800 260" style="background:rgba(15,23,42,0.5); border-radius:8px;">
+      <text x="200" y="30" fill="#fca5a5" font-size="13" font-weight="bold" text-anchor="middle">Full attention (BROKEN)</text>
+      <text x="200" y="50" fill="#94a3b8" font-size="10" text-anchor="middle">Words can see the future → cheating</text>
+
+      <g transform="translate(80, 70)">
+        <rect width="240" height="160" fill="rgba(15,23,42,0.8)" stroke="#475569"/>
+        <g fill="rgba(96,165,250,0.6)" stroke="#94a3b8" stroke-width="0.5">
+          <rect x="0" y="0" width="40" height="40"/><rect x="40" y="0" width="40" height="40"/><rect x="80" y="0" width="40" height="40"/><rect x="120" y="0" width="40" height="40"/><rect x="160" y="0" width="40" height="40"/><rect x="200" y="0" width="40" height="40"/>
+          <rect x="0" y="40" width="40" height="40"/><rect x="40" y="40" width="40" height="40"/><rect x="80" y="40" width="40" height="40"/><rect x="120" y="40" width="40" height="40"/><rect x="160" y="40" width="40" height="40"/><rect x="200" y="40" width="40" height="40"/>
+          <rect x="0" y="80" width="40" height="40"/><rect x="40" y="80" width="40" height="40"/><rect x="80" y="80" width="40" height="40"/><rect x="120" y="80" width="40" height="40"/><rect x="160" y="80" width="40" height="40"/><rect x="200" y="80" width="40" height="40"/>
+          <rect x="0" y="120" width="40" height="40"/><rect x="40" y="120" width="40" height="40"/><rect x="80" y="120" width="40" height="40"/><rect x="120" y="120" width="40" height="40"/><rect x="160" y="120" width="40" height="40"/><rect x="200" y="120" width="40" height="40"/>
+        </g>
+      </g>
+
+      <text x="600" y="30" fill="#86efac" font-size="13" font-weight="bold" text-anchor="middle">Causal masking (FIXED)</text>
+      <text x="600" y="50" fill="#94a3b8" font-size="10" text-anchor="middle">Future zeroed out → must predict</text>
+
+      <g transform="translate(480, 70)">
+        <rect width="240" height="160" fill="rgba(15,23,42,0.8)" stroke="#475569"/>
+        <g fill="rgba(96,165,250,0.6)" stroke="#94a3b8" stroke-width="0.5">
+          <rect x="0" y="0" width="40" height="40"/>
+          <rect x="0" y="40" width="40" height="40"/><rect x="40" y="40" width="40" height="40"/>
+          <rect x="0" y="80" width="40" height="40"/><rect x="40" y="80" width="40" height="40"/><rect x="80" y="80" width="40" height="40"/>
+          <rect x="0" y="120" width="40" height="40"/><rect x="40" y="120" width="40" height="40"/><rect x="80" y="120" width="40" height="40"/><rect x="120" y="120" width="40" height="40"/>
+        </g>
+        <g fill="rgba(30,41,59,0.9)" stroke="#334155" stroke-width="0.5">
+          <rect x="40" y="0" width="200" height="40"/>
+          <rect x="80" y="40" width="160" height="40"/>
+          <rect x="120" y="80" width="120" height="40"/>
+          <rect x="160" y="120" width="80" height="40"/>
+        </g>
+        <text x="180" y="26" fill="#64748b" font-size="14" text-anchor="middle">🙈 MASKED</text>
+      </g>
+    </svg>
+  </div>
+
+  <!-- Decoding -->
+  <div class="section">
+    <h2 class="panel-title">✍️ How LLMs Generate Text: Decoding Strategies</h2>
+
+    <p>Given a prompt, the model produces a <b>probability distribution over the entire vocabulary</b> (~50,000 possible next tokens). Then it picks one, appends it, and runs the whole thing through again.</p>
+
+    <p>How should it pick? This is called <b>decoding</b>. Analogy: picking a restaurant tonight.</p>
+
+    <div class="grid-2">
+      <div class="metric-card" style="border-color:var(--blue);">
+        <h4 style="color:var(--blue);">🥇 Greedy — Always your favorite</h4>
+        <p style="font-size:0.95em;">Pick the highest-probability word every time.</p>
+        <p style="color:var(--green-light); font-size:0.9em;">✓ Reliable, consistent</p>
+        <p style="color:var(--red-light); font-size:0.9em;">✗ Predictable, can loop</p>
+        <p style="font-size:0.85em; color:var(--yellow);"><b>Use for:</b> factual Q&A, code, structured output.</p>
+      </div>
+      <div class="metric-card" style="border-color:var(--pink);">
+        <h4 style="color:var(--pink);">🎲 Random Sampling</h4>
+        <p style="font-size:0.95em;">Pick any word with probability proportional to its score.</p>
+        <p style="color:var(--green-light); font-size:0.9em;">✓ Creative, diverse</p>
+        <p style="color:var(--red-light); font-size:0.9em;">✗ Can pick bad word, go off rails</p>
+        <p style="font-size:0.85em; color:var(--yellow);"><b>Use for:</b> creative writing.</p>
+      </div>
+      <div class="metric-card" style="border-color:var(--purple);">
+        <h4 style="color:var(--purple);">🏆 Top-K — Top 5 nearby restaurants</h4>
+        <p style="font-size:0.95em;">Keep only the K highest-probability words, sample from those.</p>
+        <p style="font-size:0.85em; color:var(--yellow);"><b>Use for:</b> creativity with guardrails.</p>
+      </div>
+      <div class="metric-card" style="border-color:var(--green);">
+        <h4 style="color:var(--green-light);">⭐ Top-P — All restaurants above 4.5 stars</h4>
+        <p style="font-size:0.95em;">Keep the smallest set of words whose probabilities sum to P (e.g. 90%).</p>
+        <p style="font-size:0.85em; color:var(--yellow);"><b>Use for:</b> default in most modern LLMs.</p>
+      </div>
+    </div>
+
+    <h3 class="subsection-title">🌡️ Temperature: The Creativity Dial</h3>
+
+    <p>Temperature reshapes the whole distribution:</p>
+
+    <ul style="line-height:2; padding-left:30px;">
+      <li><b>Low (0.1):</b> Distribution becomes SHARP — one option dominates. Near-greedy behavior.</li>
+      <li><b>Temperature = 1.0:</b> Natural distribution. Balanced.</li>
+      <li><b>High (2.5):</b> Distribution FLATTENS — even weird options get real probability. Wild.</li>
+    </ul>
+
+    <div class="callout">
+      <h4>Practical guide</h4>
+      <p>Use <b>temp = 0</b> for factual accuracy (SQL, code, structured output). Use <b>0.7-1.0</b> for chat. Use <b>1.2+</b> for creative brainstorming.</p>
+    </div>
+  </div>
+
+  <!-- Base LLM problem -->
+  <div class="section">
+    <h2 class="panel-title">😐 The Awkward Truth: Raw GPT-3 Wasn't ChatGPT</h2>
+
+    <p>When GPT-3 first came out (2020), it was brilliant but frustrating. Ask "help me write a note to my neighbor" and it might respond with more questions like "what is a good introduction to a resume."</p>
+
+    <div class="callout-pink">
+      <h4>🎭 The savant impressionist analogy</h4>
+      <p>Raw GPT-3 could imitate <b>any style</b> of text perfectly, but had no idea what YOU wanted. When it saw "help me write a" during training, that phrase appeared in "how-to forums" way more often than in "actual note-writing". So it pattern-matched to the forum genre. It didn't understand it was supposed to <b>help</b>. It only understood how to <b>continue text</b>.</p>
+    </div>
+
+    <p>GPT-3 was a next-word prediction machine, full stop. Being helpful wasn't in its training objective. Nobody explicitly taught it.</p>
+  </div>
+
+  <!-- Instruction tuning -->
+  <div class="section">
+    <h2 class="panel-title">🎓 How ChatGPT Was Born: Instruction Tuning</h2>
+
+    <h3 class="subsection-title">🎩 Stage 1: Supervised Fine-Tuning (SFT) — "Charm School"</h3>
+
+    <p>Hire humans to write <b>~12,500 high-quality instruction-answer pairs</b>. Then train GPT-3 further on these using next-word prediction.</p>
+
+    <table>
+      <thead><tr><th>Instruction</th><th>Good, helpful answer</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><i>Explain the moon landing to a 6 year old.</i></td>
+          <td>People went to the moon in a big rocket, walked around, and came back to Earth. They took pictures so we could all see them.</td>
+        </tr>
+        <tr>
+          <td><i>Write me a haiku about deadlines.</i></td>
+          <td>Ticking clock, papers/Flying past me like the wind/Coffee runs cold, still.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>Think of this as <b>charm school</b>. You're teaching the savant: "when a human asks a question, answer them helpfully".</p>
+
+    <h3 class="subsection-title">🏆 Stage 2: RLHF — "Iron Chef Judges"</h3>
+
+    <p>Writing 12,500 answers is expensive. What's easier than writing a good answer? <b>Ranking answers written by someone else.</b></p>
+
+    <div class="grid-2 mt-20">
+      <div class="metric-card" style="border-color:var(--purple);">
+        <h4 style="color:var(--purple);">A: Generate & Rank</h4>
+        <p>Ask model to answer same question 4 times. Show all 4 to a contractor. Contractor ranks: "C is best, then A, B, D." Do this for ~33,000 questions.</p>
+      </div>
+      <div class="metric-card" style="border-color:var(--pink);">
+        <h4 style="color:var(--pink);">B: Train a "Reward Model"</h4>
+        <p>Train a SEPARATE neural network that takes (question, answer) pair and outputs a score matching human rankings. This model <b>simulates human preferences</b>.</p>
+      </div>
+    </div>
+
+    <div class="metric-card" style="border-color:var(--green); margin-top:15px;">
+      <h4 style="color:var(--green-light);">C: Use Reward Model as a Coach</h4>
+      <p>Reward model becomes an always-on coach. LLM generates, reward model scores, we <b>nudge LLM's weights</b> to produce higher-scoring answers. Uses an RL algorithm called PPO.</p>
+    </div>
+
+    <div class="callout-pink mt-20">
+      <h4>🎤 The RLHF analogy</h4>
+      <p>Training a comedian: instead of memorizing abstract joke theory (hard), have them perform 4 versions and watch which gets biggest laugh. The reward model is a trained "audience simulator" — you can use it to coach the LLM millions of times without more human labor.</p>
+    </div>
+
+    <p style="margin-top:15px;">After SFT + RLHF, GPT-3 becomes InstructGPT / GPT-3.5. Do it again with <b>conversations</b>, and you get ChatGPT.</p>
+  </div>
+
+  <!-- The Ladder -->
+  <div class="section emphasis pink">
+    <h2 class="panel-title">🪜 The Ladder of Adaptation</h2>
+
+    <p>Given a helpful LLM, how do you get it to do YOUR specific work? Four rungs, in order of effort:</p>
+
+    <div class="rung" style="border-color:var(--blue);">
+      <div class="rung-icon">👋</div>
+      <div class="body">
+        <div class="name" style="color:var(--blue);">Rung 1: Zero-Shot Prompting</div>
+        <div class="desc"><b>You just give the job title.</b> "Be a customer support rep and answer this question." No examples, just clear instruction. Fastest and cheapest.</div>
+      </div>
+    </div>
+
+    <div class="rung" style="border-color:var(--purple);">
+      <div class="rung-icon">📋</div>
+      <div class="body">
+        <div class="name" style="color:var(--purple);">Rung 2: Few-Shot Prompting</div>
+        <div class="desc"><b>You hand them a training packet with 3 examples.</b> "Here's how we handle a billing complaint. Now try this one." Model learns the pattern from the prompt itself.</div>
+      </div>
+    </div>
+
+    <div class="rung" style="border-color:var(--pink);">
+      <div class="rung-icon">📚</div>
+      <div class="body">
+        <div class="name" style="color:var(--pink);">Rung 3: Retrieval-Augmented Generation (RAG)</div>
+        <div class="desc"><b>You give them access to your company Confluence.</b> They look up relevant docs first, THEN answer using those docs. Model gains YOUR knowledge without retraining.</div>
+      </div>
+    </div>
+
+    <div class="rung" style="border-color:var(--yellow);">
+      <div class="rung-icon">🎓</div>
+      <div class="body">
+        <div class="name" style="color:var(--yellow);">Rung 4: Fine-Tuning</div>
+        <div class="desc"><b>You put them through full multi-week onboarding.</b> Actually train the model on hundreds of examples. It internalizes your way of doing things at the weight level.</div>
+      </div>
+    </div>
+
+    <div class="callout-blue mt-20">
+      <h4>🎯 The rule of thumb</h4>
+      <p>Start at Rung 1. Only climb higher when the current rung isn't enough. Most business use cases are solvable at Rung 1 or 2 with a good modern LLM.</p>
+    </div>
+  </div>
+
+  <!-- RAG -->
+  <div class="section">
+    <h2 class="panel-title">📚 Deep Dive: How RAG Works</h2>
+
+    <p>A vanilla LLM is a <b>closed-book exam</b>. Brilliant, but only what's in its head. Ask about your specific 2024 provider contract — it'll hallucinate.</p>
+
+    <p><b>RAG turns it into an open-book exam.</b> Before answering, model looks up relevant pages from YOUR document library.</p>
+
+    <h3 class="subsection-title">🔧 The librarian + writer team</h3>
+
+    <svg viewBox="0 0 1000 340" style="background:rgba(15,23,42,0.5); border-radius:8px;">
+      <text x="200" y="55" fill="#a78bfa" font-size="12" font-weight="bold" text-anchor="middle">📚 ONE-TIME SETUP (offline)</text>
+
+      <rect x="30" y="75" width="130" height="60" rx="6" fill="rgba(96,165,250,0.15)" stroke="#60a5fa"/>
+      <text x="95" y="98" fill="#e2e8f0" font-size="11" text-anchor="middle" font-weight="bold">Your documents</text>
+      <text x="95" y="118" fill="#94a3b8" font-size="10" text-anchor="middle">(policies, contracts,</text>
+      <text x="95" y="131" fill="#94a3b8" font-size="10" text-anchor="middle">manuals)</text>
+
+      <path d="M 165 105 L 195 105" stroke="#94a3b8" stroke-width="2" marker-end="url(#rag-a)"/>
+
+      <rect x="200" y="75" width="130" height="60" rx="6" fill="rgba(167,139,250,0.15)" stroke="#a78bfa"/>
+      <text x="265" y="98" fill="#e2e8f0" font-size="11" text-anchor="middle" font-weight="bold">Chunk into</text>
+      <text x="265" y="112" fill="#e2e8f0" font-size="11" text-anchor="middle" font-weight="bold">passages</text>
+      <text x="265" y="130" fill="#94a3b8" font-size="10" text-anchor="middle">~500 words each</text>
+
+      <path d="M 335 105 L 365 105" stroke="#94a3b8" stroke-width="2" marker-end="url(#rag-a)"/>
+
+      <rect x="370" y="75" width="130" height="60" rx="6" fill="rgba(244,114,182,0.15)" stroke="#f472b6"/>
+      <text x="435" y="98" fill="#e2e8f0" font-size="11" text-anchor="middle" font-weight="bold">Embed each</text>
+      <text x="435" y="112" fill="#e2e8f0" font-size="11" text-anchor="middle" font-weight="bold">as a vector</text>
+
+      <path d="M 505 105 L 535 105" stroke="#94a3b8" stroke-width="2" marker-end="url(#rag-a)"/>
+
+      <rect x="540" y="75" width="130" height="60" rx="6" fill="rgba(251,191,36,0.15)" stroke="#fbbf24"/>
+      <text x="605" y="98" fill="#e2e8f0" font-size="11" text-anchor="middle" font-weight="bold">Vector DB</text>
+      <text x="605" y="118" fill="#94a3b8" font-size="10" text-anchor="middle">(Pinecone, Weaviate,</text>
+      <text x="605" y="131" fill="#94a3b8" font-size="10" text-anchor="middle">Chroma, PGVector)</text>
+
+      <line x1="30" y1="170" x2="970" y2="170" stroke="#475569" stroke-dasharray="4,3"/>
+
+      <text x="500" y="195" fill="#22c55e" font-size="12" font-weight="bold" text-anchor="middle">⚡ EVERY QUERY (live)</text>
+
+      <rect x="30" y="215" width="130" height="65" rx="6" fill="rgba(96,165,250,0.15)" stroke="#60a5fa"/>
+      <text x="95" y="235" fill="#e2e8f0" font-size="11" text-anchor="middle" font-weight="bold">User question:</text>
+      <text x="95" y="255" fill="#fbbf24" font-size="10" text-anchor="middle" font-style="italic">"What's our policy on</text>
+      <text x="95" y="270" fill="#fbbf24" font-size="10" text-anchor="middle" font-style="italic">CGM coverage?"</text>
+
+      <path d="M 165 245 L 195 245" stroke="#94a3b8" stroke-width="2" marker-end="url(#rag-a)"/>
+
+      <rect x="200" y="215" width="130" height="65" rx="6" fill="rgba(167,139,250,0.15)" stroke="#a78bfa"/>
+      <text x="265" y="235" fill="#e2e8f0" font-size="11" text-anchor="middle" font-weight="bold">🔍 Librarian</text>
+      <text x="265" y="253" fill="#94a3b8" font-size="10" text-anchor="middle">embeds question</text>
+      <text x="265" y="268" fill="#94a3b8" font-size="10" text-anchor="middle">→ top-5 similar chunks</text>
+
+      <path d="M 335 245 L 365 245" stroke="#94a3b8" stroke-width="2" marker-end="url(#rag-a)"/>
+
+      <rect x="370" y="215" width="130" height="65" rx="6" fill="rgba(244,114,182,0.15)" stroke="#f472b6"/>
+      <text x="435" y="235" fill="#e2e8f0" font-size="11" text-anchor="middle" font-weight="bold">Build prompt:</text>
+      <text x="435" y="252" fill="#94a3b8" font-size="10" text-anchor="middle">"Answer using ONLY</text>
+      <text x="435" y="267" fill="#94a3b8" font-size="10" text-anchor="middle">these docs: [chunks]"</text>
+
+      <path d="M 505 245 L 535 245" stroke="#94a3b8" stroke-width="2" marker-end="url(#rag-a)"/>
+
+      <rect x="540" y="215" width="130" height="65" rx="6" fill="rgba(251,191,36,0.15)" stroke="#fbbf24"/>
+      <text x="605" y="235" fill="#e2e8f0" font-size="11" text-anchor="middle" font-weight="bold">✍️ Writer (LLM)</text>
+      <text x="605" y="253" fill="#94a3b8" font-size="10" text-anchor="middle">synthesizes answer</text>
+      <text x="605" y="268" fill="#94a3b8" font-size="10" text-anchor="middle">grounded in chunks</text>
+
+      <path d="M 675 245 L 705 245" stroke="#94a3b8" stroke-width="2" marker-end="url(#rag-a)"/>
+
+      <rect x="710" y="215" width="200" height="65" rx="6" fill="rgba(34,197,94,0.2)" stroke="#22c55e"/>
+      <text x="810" y="235" fill="#d1fae5" font-size="11" text-anchor="middle" font-weight="bold">Grounded answer</text>
+      <text x="810" y="252" fill="#94a3b8" font-size="10" text-anchor="middle">"Per policy section 4.2,</text>
+      <text x="810" y="268" fill="#94a3b8" font-size="10" text-anchor="middle">CGMs are covered when..."</text>
+
+      <defs>
+        <marker id="rag-a" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#94a3b8"/></marker>
+      </defs>
+    </svg>
+
+    <div class="callout-green mt-20">
+      <h4>💡 Why RAG is often the right first choice</h4>
+      <ul style="line-height:1.9; padding-left:20px;">
+        <li><b>No retraining</b> — you don't touch the LLM's weights</li>
+        <li><b>Fresh answers</b> — update a document, answers update instantly</li>
+        <li><b>Auditability</b> — you can show which documents the answer came from</li>
+        <li><b>Hallucination control</b> — model instructed to answer ONLY from retrieved chunks</li>
+        <li><b>Cheap</b> — no GPU training, just embedding + inference costs</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Fine-tuning and LoRA -->
+  <div class="section emphasis yellow">
+    <h2 class="panel-title">🎓 Fine-Tuning — Teaching an Accent</h2>
+
+    <p>Sometimes you don't need more knowledge (RAG's job) — you need the model to <b>behave differently</b>. Write in a specific style. Follow a strict output format.</p>
+
+    <div class="callout-pink">
+      <h4>🗣️ Teaching an accent</h4>
+      <p>The LLM already speaks English. Fine-tuning is teaching it your organization's specific <b>accent, vocabulary, and cadence</b>. Same medical training, internalized specialization.</p>
+    </div>
+
+    <h3 class="subsection-title">💰 The compute problem</h3>
+
+    <p>Take Llama-2-70B (a popular open model). Full fine-tune memory math:</p>
+
+    <table>
+      <thead><tr><th>What we need in GPU memory</th><th>Size</th></tr></thead>
+      <tbody>
+        <tr><td>Model weights (70B × 2 bytes FP16)</td><td style="color:var(--yellow);">140 GB</td></tr>
+        <tr><td>Gradients (same as params)</td><td style="color:var(--yellow);">140 GB</td></tr>
+        <tr><td>Optimizer state (Adam, 1-4× params)</td><td style="color:var(--red-light);">140-560 GB</td></tr>
+        <tr style="background:rgba(244,114,182,0.15);"><td><b>TOTAL</b></td><td style="color:var(--pink); font-weight:bold; font-size:1.15em;">420-840 GB</td></tr>
+      </tbody>
+    </table>
+
+    <p>An A100 GPU has 80GB. To fine-tune Llama-2-70B, you need <b>6-11 A100 GPUs</b> — a $60K-$110K cluster running for hours to days.</p>
+
+    <h3 class="subsection-title">📎 LoRA: The Sticky-Notes-in-a-Textbook Trick</h3>
+
+    <div class="callout">
+      <h4>💡 Key insight</h4>
+      <p>When you fine-tune a giant pretrained model, the <b>changes</b> to weights are almost always <b>small and structured</b>. You're not rebuilding the model — you're nudging it. Store a compact approximation of the change, not the full change.</p>
+    </div>
+
+    <p>Analogy: You have a 1,000-page textbook and want to update it.</p>
+
+    <div class="grid-2 mt-20">
+      <div class="metric-card" style="border-color:var(--red);">
+        <h4 style="color:var(--red-light);">Option A: Rewrite the whole textbook</h4>
+        <p>Print a new edition with updates baked in. 1,000 pages of storage.</p>
+      </div>
+      <div class="metric-card" style="border-color:var(--green);">
+        <h4 style="color:var(--green-light);">Option B: Add sticky notes</h4>
+        <p>Keep the original. Stick small notes: "Actually, replace paragraph 3 with this." A handful of pages.</p>
+      </div>
+    </div>
+
+    <p style="margin-top:20px;">LoRA is Option B. The full weight change ΔA (say, 8192×8192 = 67M params) is approximated as a product of two skinny matrices (8192×2 × 2×8192 = 32K params). <b>A 2,000× compression.</b></p>
+
+    <svg viewBox="0 0 900 220" style="background:rgba(15,23,42,0.5); border-radius:8px;">
+      <g transform="translate(80, 40)">
+        <rect width="120" height="120" fill="rgba(244,114,182,0.25)" stroke="#f472b6" stroke-width="2"/>
+        <text x="60" y="65" fill="#f472b6" font-size="14" text-anchor="middle" font-weight="bold">ΔA</text>
+        <text x="60" y="85" fill="#94a3b8" font-size="10" text-anchor="middle">the "change"</text>
+        <text x="60" y="140" fill="#e2e8f0" font-size="11" text-anchor="middle">8192 × 8192</text>
+        <text x="60" y="157" fill="#fca5a5" font-size="11" text-anchor="middle" font-weight="bold">67 million</text>
+      </g>
+
+      <text x="240" y="120" fill="#e2e8f0" font-size="26" text-anchor="middle">≈</text>
+
+      <g transform="translate(290, 40)">
+        <rect width="28" height="120" fill="rgba(96,165,250,0.35)" stroke="#60a5fa" stroke-width="2"/>
+        <text x="14" y="65" fill="#60a5fa" font-size="14" text-anchor="middle" font-weight="bold">A</text>
+        <text x="14" y="140" fill="#e2e8f0" font-size="10" text-anchor="middle">8192 × 2</text>
+      </g>
+
+      <text x="345" y="130" fill="#fbbf24" font-size="22" text-anchor="middle">×</text>
+
+      <g transform="translate(365, 40)">
+        <rect width="120" height="28" fill="rgba(167,139,250,0.35)" stroke="#a78bfa" stroke-width="2"/>
+        <text x="60" y="20" fill="#a78bfa" font-size="14" text-anchor="middle" font-weight="bold">B</text>
+        <text x="60" y="50" fill="#e2e8f0" font-size="10" text-anchor="middle">2 × 8192</text>
+      </g>
+
+      <g transform="translate(560, 55)">
+        <rect width="220" height="70" fill="rgba(34,197,94,0.15)" stroke="#22c55e" stroke-width="2" rx="6"/>
+        <text x="110" y="28" fill="#22c55e" font-size="13" text-anchor="middle" font-weight="bold">Total to store:</text>
+        <text x="110" y="50" fill="#fbbf24" font-size="16" text-anchor="middle" font-weight="bold">32,768 params</text>
+        <text x="110" y="65" fill="#94a3b8" font-size="10" text-anchor="middle">vs. 67M (naive)</text>
+      </g>
+
+      <g transform="translate(560, 140)">
+        <rect width="220" height="55" fill="rgba(251,191,36,0.15)" stroke="#fbbf24" stroke-width="2" rx="6"/>
+        <text x="110" y="28" fill="#fbbf24" font-size="14" text-anchor="middle" font-weight="bold">= 0.05% of original</text>
+        <text x="110" y="46" fill="#94a3b8" font-size="10" text-anchor="middle">a 2,000× reduction</text>
+      </g>
+    </svg>
+
+    <div class="callout-green mt-20">
+      <h4>🎯 The practical impact</h4>
+      <p>With LoRA, Llama-2-70B fine-tuning goes from <b>420-840GB (6-11 GPUs)</b> to <b>~140GB (2 GPUs)</b>. Smaller models fine-tune on <b>a single consumer GPU</b>. LoRA democratized fine-tuning.</p>
+    </div>
+  </div>
+
+  <!-- Decision Framework -->
+  <div class="section emphasis purple">
+    <h2 class="panel-title">🧭 When to Use What: Decision Framework</h2>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Question</th><th>If YES →</th><th>Effort</th><th>Cost</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Can I describe the task clearly?</td>
+          <td style="color:var(--blue); font-weight:bold;">Zero-shot prompting</td>
+          <td>Hours</td><td>$</td>
+        </tr>
+        <tr>
+          <td>Can I show 3-5 examples?</td>
+          <td style="color:var(--purple); font-weight:bold;">Few-shot prompting</td>
+          <td>Hours</td><td>$</td>
+        </tr>
+        <tr>
+          <td>Task needs YOUR specific data?</td>
+          <td style="color:var(--pink); font-weight:bold;">RAG</td>
+          <td>Days-Weeks</td><td>$$</td>
+        </tr>
+        <tr>
+          <td>Need very specific style/format?</td>
+          <td style="color:var(--yellow); font-weight:bold;">Fine-tuning (with LoRA)</td>
+          <td>Weeks</td><td>$$$</td>
+        </tr>
+        <tr>
+          <td>Need multiple? (common!)</td>
+          <td style="color:var(--green-light); font-weight:bold;">Combine them</td>
+          <td>Weeks</td><td>$$$</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout-pink mt-20">
+      <h4>🚨 The mistake I see most often</h4>
+      <p>Teams jump straight to fine-tuning because it sounds "serious". Then they spend months and $50K training a model that a well-written prompt + RAG could have delivered in a week. Always start at Rung 1. Only climb when you hit a real ceiling.</p>
+    </div>
+  </div>
+
+  <!-- Summary -->
+  <div class="section emphasis pink">
+    <h2 class="panel-title">🎯 Everything In One Paragraph</h2>
+
+    <div style="background:rgba(15,23,42,0.8); padding:25px; border-radius:10px;">
+      <p style="line-height:2; font-size:1.05em;">
+        An <b>LLM</b> is a massive transformer trained on huge amounts of internet text with one job — predict the next word. To make training work, we use <b>causal masking</b> to prevent peeking. Once trained, the LLM generates one word at a time; how it picks each word (<b>decoding</b>) can be tuned via <b>greedy, top-K, top-P sampling</b>, or a <b>temperature</b> knob. A raw pretrained LLM is brilliant but unhelpful. To make it useful, we use <b>instruction tuning</b>: first showing it 12,500 examples of good answers (<b>SFT</b>), then having humans rank its responses and training a <b>reward model</b> that coaches it further (<b>RLHF</b>). That's how ChatGPT was born. To adapt this LLM to YOUR business, climb a ladder: <b>zero-shot</b>, <b>few-shot</b>, <b>RAG</b>, <b>fine-tuning</b>. Because fine-tuning giant models is prohibitive by default, <b>LoRA</b> saves us — storing updates as two skinny matrices instead of one big one, a 2,000× compression. Start at the bottom of the ladder, climb only when you must, and RAG is usually the biggest bang for the buck.
+      </p>
+    </div>
+  </div>
+
+  <div class="pager">
+    <a href="part6.html">
+      <span class="label">← Previous</span>
+      <span class="title">Part 6: Transformers</span>
+    </a>
+    <a href="part8.html" class="next">
+      <span class="label">Next →</span>
+      <span class="title">Part 8: Diffusion Models</span>
+    </a>
+  </div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Part 3: Deep Learning for Computer Vision</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<nav class="topnav">
+  <div class="logo" onclick="location.href='index.html'">🧠 Deep Learning, Intuitively</div>
+  <div class="nav-links">
+    <a href="part2.html">← Training</a>
+    <a href="index.html#toc">TOC</a>
+    <a href="part4.html">Next: NLP →</a>
+    <a href="index.html" class="home-btn">🏠 Home</a>
+  </div>
+</nav>
+
+<div class="container">
+
+  <h1>👁️ Deep Learning for Computer Vision</h1>
+  <p class="subtitle">Part 3 of 9 · Tensors, CNNs, flattening, epochs, overfitting, and regularization</p>
+
+  <div class="callout-blue">
+    <h4>🎯 What you'll walk away with</h4>
+    <p>How machines learn to see. You'll understand why images are tensors, what a CNN filter actually does, what flattening/epochs/overfitting mean, and how regularization keeps big models honest.</p>
+  </div>
+
+  <!-- What is an image -->
+  <div class="section">
+    <h2 class="panel-title">🖼️ What Is an Image to a Computer?</h2>
+
+    <p>To you, a photo is a photo. To a computer, it's just a grid of numbers — <b>brightness values from 0 (black) to 255 (white)</b>.</p>
+
+    <div class="callout">
+      <h4>💡 Grayscale vs Color</h4>
+      <p><b>Grayscale:</b> One number per pixel (0–255). Shape = (Height × Width). A 28×28 digit = 784 numbers.<br>
+      <b>Color:</b> Three numbers per pixel — Red, Green, Blue. Shape = (Height × Width × 3). A 224×224 photo = 150,528 numbers.</p>
+    </div>
+  </div>
+
+  <!-- Tensors -->
+  <div class="section">
+    <h2 class="panel-title">🧊 What Is a Tensor?</h2>
+
+    <p>A <b>tensor</b> is just a fancy word for a <b>multi-dimensional array of numbers</b>. It's the fundamental data structure of deep learning — everything (images, weights, gradients) is a tensor.</p>
+
+    <svg viewBox="0 0 900 260" style="background:rgba(15,23,42,0.5); border-radius:8px;">
+      <g transform="translate(30, 40)">
+        <text x="70" y="0" fill="#60a5fa" font-size="13" font-weight="bold" text-anchor="middle">Scalar</text>
+        <text x="70" y="18" fill="#94a3b8" font-size="11" text-anchor="middle">0D tensor</text>
+        <rect x="40" y="30" width="60" height="60" fill="rgba(96,165,250,0.3)" stroke="#60a5fa" rx="4"/>
+        <text x="70" y="65" fill="white" font-size="18" text-anchor="middle" font-weight="bold">7</text>
+        <text x="70" y="115" fill="#cbd5e1" font-size="10" text-anchor="middle">shape = ()</text>
+        <text x="70" y="130" fill="#fbbf24" font-size="10" text-anchor="middle">e.g., loss value</text>
+      </g>
+
+      <g transform="translate(180, 40)">
+        <text x="70" y="0" fill="#a78bfa" font-size="13" font-weight="bold" text-anchor="middle">Vector</text>
+        <text x="70" y="18" fill="#94a3b8" font-size="11" text-anchor="middle">1D tensor</text>
+        <g transform="translate(15, 30)">
+          <rect x="0" y="0" width="28" height="60" fill="rgba(167,139,250,0.3)" stroke="#a78bfa"/>
+          <rect x="28" y="0" width="28" height="60" fill="rgba(167,139,250,0.3)" stroke="#a78bfa"/>
+          <rect x="56" y="0" width="28" height="60" fill="rgba(167,139,250,0.3)" stroke="#a78bfa"/>
+          <rect x="84" y="0" width="28" height="60" fill="rgba(167,139,250,0.3)" stroke="#a78bfa"/>
+        </g>
+        <text x="70" y="115" fill="#cbd5e1" font-size="10" text-anchor="middle">shape = (4,)</text>
+        <text x="70" y="130" fill="#fbbf24" font-size="10" text-anchor="middle">e.g., features</text>
+      </g>
+
+      <g transform="translate(340, 40)">
+        <text x="70" y="0" fill="#f472b6" font-size="13" font-weight="bold" text-anchor="middle">Matrix</text>
+        <text x="70" y="18" fill="#94a3b8" font-size="11" text-anchor="middle">2D tensor</text>
+        <g transform="translate(30, 30)">
+          <rect width="80" height="60" fill="rgba(244,114,182,0.2)" stroke="#f472b6"/>
+          <line x1="0" y1="20" x2="80" y2="20" stroke="#f472b6" opacity="0.5"/>
+          <line x1="0" y1="40" x2="80" y2="40" stroke="#f472b6" opacity="0.5"/>
+          <line x1="20" y1="0" x2="20" y2="60" stroke="#f472b6" opacity="0.5"/>
+          <line x1="40" y1="0" x2="40" y2="60" stroke="#f472b6" opacity="0.5"/>
+          <line x1="60" y1="0" x2="60" y2="60" stroke="#f472b6" opacity="0.5"/>
+        </g>
+        <text x="70" y="115" fill="#cbd5e1" font-size="10" text-anchor="middle">shape = (H, W)</text>
+        <text x="70" y="130" fill="#fbbf24" font-size="10" text-anchor="middle">grayscale image</text>
+      </g>
+
+      <g transform="translate(500, 40)">
+        <text x="70" y="0" fill="#22c55e" font-size="13" font-weight="bold" text-anchor="middle">3D Tensor</text>
+        <text x="70" y="18" fill="#94a3b8" font-size="11" text-anchor="middle">3D array</text>
+        <g transform="translate(15, 30)">
+          <polygon points="20,10 100,10 100,60 20,60" fill="rgba(34,197,94,0.25)" stroke="#22c55e"/>
+          <polygon points="0,20 20,10 100,10 80,20" fill="rgba(34,197,94,0.4)" stroke="#22c55e"/>
+          <polygon points="0,20 20,10 20,60 0,70" fill="rgba(34,197,94,0.15)" stroke="#22c55e"/>
+          <polygon points="0,20 80,20 80,70 0,70" fill="rgba(34,197,94,0.3)" stroke="#22c55e"/>
+          <text x="40" y="50" fill="white" font-size="10" text-anchor="middle">R G B</text>
+        </g>
+        <text x="70" y="115" fill="#cbd5e1" font-size="10" text-anchor="middle">shape = (H, W, 3)</text>
+        <text x="70" y="130" fill="#fbbf24" font-size="10" text-anchor="middle">color image</text>
+      </g>
+
+      <g transform="translate(680, 40)">
+        <text x="70" y="0" fill="#fbbf24" font-size="13" font-weight="bold" text-anchor="middle">4D Tensor</text>
+        <text x="70" y="18" fill="#94a3b8" font-size="11" text-anchor="middle">Batch of images</text>
+        <g transform="translate(20, 30)">
+          <rect x="0" y="15" width="35" height="35" fill="rgba(251,191,36,0.2)" stroke="#fbbf24"/>
+          <rect x="20" y="10" width="35" height="35" fill="rgba(251,191,36,0.25)" stroke="#fbbf24"/>
+          <rect x="40" y="5" width="35" height="35" fill="rgba(251,191,36,0.3)" stroke="#fbbf24"/>
+          <rect x="60" y="0" width="35" height="35" fill="rgba(251,191,36,0.35)" stroke="#fbbf24"/>
+        </g>
+        <text x="70" y="115" fill="#cbd5e1" font-size="10" text-anchor="middle">shape = (N, H, W, 3)</text>
+        <text x="70" y="130" fill="#fbbf24" font-size="10" text-anchor="middle">many images at once</text>
+      </g>
+
+      <text x="450" y="220" fill="#e2e8f0" font-size="13" text-anchor="middle" font-weight="bold">Add more dimensions = higher-rank tensors</text>
+      <text x="450" y="240" fill="#94a3b8" font-size="11" text-anchor="middle">A video is 5D: (batch, frames, H, W, channels)</text>
+    </svg>
+
+    <div class="callout-green mt-20">
+      <h4>🔑 What makes tensors special (vs plain arrays)</h4>
+      <p>A tensor carries the machinery for <b>automatic differentiation</b>. When you multiply two tensors in PyTorch, it doesn't just compute the result — it also remembers <i>how</i> to compute the gradient of that result. This is what makes backpropagation automatic. That's the difference between a NumPy array and a PyTorch tensor.</p>
+    </div>
+  </div>
+
+  <!-- Flattening -->
+  <div class="section">
+    <h2 class="panel-title">📐 Flattening: From 2D → 1D Vector</h2>
+
+    <p>A dense (fully connected) network expects a <b>1D vector</b>. But images are 2D or 3D. <b>Flattening</b> "unrolls" a tensor into one long row of numbers.</p>
+
+    <div class="callout-blue">
+      <h4>💡 Intuition</h4>
+      <p>Imagine reading a book page by page, line by line — you turn a 2D page into a 1D stream of words. Flattening does the same to pixels: read row 1 left-to-right, then row 2, then row 3... one long list.</p>
+    </div>
+
+    <div class="formula" style="margin-top:15px;">
+      A 28×28 grayscale image → flatten → vector of length 784<br>
+      A 224×224×3 color image → flatten → vector of length 150,528
+    </div>
+
+    <div class="callout">
+      <h4>⚠️ The problem with flattening alone</h4>
+      <p>Flattening throws away <b>spatial structure</b>. Pixels that were neighbors in 2D are scattered in the vector. That's why pure dense networks perform poorly on images — and why <b>CNNs</b> exist. CNNs process images while <i>preserving</i> spatial relationships, then flatten only near the end.</p>
+    </div>
+  </div>
+
+  <!-- CNNs -->
+  <div class="section">
+    <h2 class="panel-title">🔍 Convolutional Neural Networks (CNNs)</h2>
+
+    <p>The workhorse of computer vision is the <b>CNN</b>. It doesn't stare at every pixel individually — it slides small "detector windows" (<b>filters</b>) across the image to find local patterns.</p>
+
+    <svg viewBox="0 0 1000 300" style="background:rgba(15,23,42,0.5); border-radius:8px;">
+      <g transform="translate(20, 100)">
+        <rect width="80" height="80" fill="rgba(96,165,250,0.2)" stroke="#60a5fa" stroke-width="2" rx="4"/>
+        <text x="40" y="42" fill="white" font-size="24" text-anchor="middle" font-weight="bold">🐱</text>
+        <text x="40" y="105" fill="#60a5fa" font-size="11" text-anchor="middle" font-weight="bold">Input</text>
+        <text x="40" y="120" fill="#94a3b8" font-size="9" text-anchor="middle">224×224×3</text>
+      </g>
+
+      <path d="M 110 140 L 140 140" stroke="#94a3b8" stroke-width="2" marker-end="url(#cv-a)"/>
+
+      <g transform="translate(145, 90)">
+        <rect width="80" height="100" fill="rgba(167,139,250,0.25)" stroke="#a78bfa" stroke-width="2" rx="4"/>
+        <text x="40" y="30" fill="white" font-size="18" text-anchor="middle">📏</text>
+        <text x="40" y="55" fill="#a78bfa" font-size="10" text-anchor="middle" font-weight="bold">edges,</text>
+        <text x="40" y="68" fill="#a78bfa" font-size="10" text-anchor="middle" font-weight="bold">lines</text>
+        <text x="40" y="115" fill="#a78bfa" font-size="10" text-anchor="middle" font-weight="bold">Conv 1</text>
+      </g>
+
+      <path d="M 235 140 L 260 140" stroke="#94a3b8" stroke-width="2" marker-end="url(#cv-a)"/>
+
+      <g transform="translate(265, 90)">
+        <rect width="80" height="100" fill="rgba(167,139,250,0.35)" stroke="#a78bfa" stroke-width="2" rx="4"/>
+        <text x="40" y="30" fill="white" font-size="18" text-anchor="middle">🎨</text>
+        <text x="40" y="55" fill="#a78bfa" font-size="10" text-anchor="middle" font-weight="bold">textures,</text>
+        <text x="40" y="68" fill="#a78bfa" font-size="10" text-anchor="middle" font-weight="bold">curves</text>
+        <text x="40" y="115" fill="#a78bfa" font-size="10" text-anchor="middle" font-weight="bold">Conv 2</text>
+      </g>
+
+      <path d="M 355 140 L 380 140" stroke="#94a3b8" stroke-width="2" marker-end="url(#cv-a)"/>
+
+      <g transform="translate(385, 90)">
+        <rect width="80" height="100" fill="rgba(167,139,250,0.5)" stroke="#a78bfa" stroke-width="2" rx="4"/>
+        <text x="40" y="30" fill="white" font-size="18" text-anchor="middle">👁️</text>
+        <text x="40" y="55" fill="#a78bfa" font-size="10" text-anchor="middle" font-weight="bold">parts:</text>
+        <text x="40" y="68" fill="#a78bfa" font-size="10" text-anchor="middle" font-weight="bold">eyes, ears</text>
+        <text x="40" y="115" fill="#a78bfa" font-size="10" text-anchor="middle" font-weight="bold">Conv 3</text>
+      </g>
+
+      <path d="M 475 140 L 500 140" stroke="#94a3b8" stroke-width="2" marker-end="url(#cv-a)"/>
+
+      <g transform="translate(505, 100)">
+        <rect width="80" height="80" fill="rgba(251,191,36,0.2)" stroke="#fbbf24" stroke-width="2" rx="4"/>
+        <text x="40" y="35" fill="white" font-size="16" text-anchor="middle">📐</text>
+        <text x="40" y="55" fill="#fbbf24" font-size="10" text-anchor="middle" font-weight="bold">Flatten</text>
+        <text x="40" y="70" fill="#94a3b8" font-size="9" text-anchor="middle">3D → 1D</text>
+      </g>
+
+      <path d="M 595 140 L 620 140" stroke="#94a3b8" stroke-width="2" marker-end="url(#cv-a)"/>
+
+      <g transform="translate(625, 90)">
+        <rect width="80" height="100" fill="rgba(139,92,246,0.3)" stroke="#8b5cf6" stroke-width="2" rx="4"/>
+        <text x="40" y="35" fill="white" font-size="16" text-anchor="middle">🧠</text>
+        <text x="40" y="60" fill="#a78bfa" font-size="10" text-anchor="middle" font-weight="bold">Combines</text>
+        <text x="40" y="73" fill="#a78bfa" font-size="10" text-anchor="middle" font-weight="bold">features</text>
+        <text x="40" y="115" fill="#a78bfa" font-size="10" text-anchor="middle" font-weight="bold">Dense</text>
+      </g>
+
+      <path d="M 715 140 L 740 140" stroke="#94a3b8" stroke-width="2" marker-end="url(#cv-a)"/>
+
+      <g transform="translate(745, 90)">
+        <rect width="120" height="100" fill="rgba(244,114,182,0.3)" stroke="#f472b6" stroke-width="2" rx="4"/>
+        <text x="60" y="25" fill="#86efac" font-size="10" text-anchor="middle">cat: 0.92 ✓</text>
+        <text x="60" y="42" fill="#94a3b8" font-size="10" text-anchor="middle">dog: 0.05</text>
+        <text x="60" y="59" fill="#94a3b8" font-size="10" text-anchor="middle">bird: 0.02</text>
+        <text x="60" y="76" fill="#94a3b8" font-size="10" text-anchor="middle">fish: 0.01</text>
+        <text x="60" y="115" fill="#f472b6" font-size="10" text-anchor="middle" font-weight="bold">Softmax</text>
+      </g>
+
+      <text x="500" y="30" fill="#e2e8f0" font-size="14" font-weight="bold" text-anchor="middle">CNN Pipeline: raw pixels → "It's a cat!"</text>
+      <text x="500" y="50" fill="#94a3b8" font-size="11" text-anchor="middle">Early layers detect simple features; deeper layers combine them into concepts.</text>
+
+      <text x="290" y="230" fill="#a78bfa" font-size="11" font-style="italic" text-anchor="middle">◄── Feature extraction (Convolutions preserve spatial structure) ──►</text>
+      <text x="780" y="230" fill="#f472b6" font-size="11" font-style="italic" text-anchor="middle">◄── Classification ──►</text>
+
+      <defs>
+        <marker id="cv-a" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#94a3b8"/></marker>
+      </defs>
+    </svg>
+
+    <h3 class="subsection-title">🔬 What does a convolution actually do?</h3>
+    <p>A <b>filter</b> is a tiny grid (e.g., 3×3) of learnable weights that slides across the image. At every position, it multiplies pixel values by weights and sums them — producing one number in the output "feature map". Different filters detect different patterns.</p>
+
+    <div class="grid-3">
+      <div class="metric-card">
+        <h4 style="color:var(--blue);">Vertical Edge</h4>
+        <div style="text-align:center; font-family:monospace; color:var(--yellow); margin:12px 0;">
+          [-1, 0, +1]<br>[-1, 0, +1]<br>[-1, 0, +1]
+        </div>
+        <p style="font-size:0.9em;">Fires where pixels go dark→light left-to-right.</p>
+      </div>
+      <div class="metric-card">
+        <h4 style="color:var(--purple);">Horizontal Edge</h4>
+        <div style="text-align:center; font-family:monospace; color:var(--yellow); margin:12px 0;">
+          [-1, -1, -1]<br>[&nbsp;0, &nbsp;0, &nbsp;0]<br>[+1, +1, +1]
+        </div>
+        <p style="font-size:0.9em;">Fires on horizontal transitions.</p>
+      </div>
+      <div class="metric-card">
+        <h4 style="color:var(--pink);">Blur</h4>
+        <div style="text-align:center; font-family:monospace; color:var(--yellow); margin:12px 0;">
+          [1/9, 1/9, 1/9]<br>[1/9, 1/9, 1/9]<br>[1/9, 1/9, 1/9]
+        </div>
+        <p style="font-size:0.9em;">Averages neighbors — smooths noise.</p>
+      </div>
+    </div>
+
+    <div class="callout-pink mt-20">
+      <h4>🌟 The magic of CNNs</h4>
+      <p>You don't design these filters by hand. The network <b>learns them from data</b>. Early filters learn edges. Middle filters learn textures. Deep filters learn object parts. Final dense layer combines all to classify. That hierarchical learning is why CNNs dominate computer vision.</p>
+    </div>
+  </div>
+
+  <!-- Epoch -->
+  <div class="section">
+    <h2 class="panel-title">🔄 What Is an Epoch?</h2>
+
+    <div class="callout-blue">
+      <h4>Definition</h4>
+      <p>An <b>epoch</b> = one complete pass through the entire training dataset. If you have 50,000 images and show all 50,000 to the network once, that's 1 epoch.</p>
+    </div>
+
+    <table>
+      <thead><tr><th>Term</th><th>What it is</th><th>Example (50k dataset, batch=100)</th></tr></thead>
+      <tbody>
+        <tr><td><b style="color:var(--yellow);">Epoch</b></td><td>One full pass through all data</td><td>seeing all 50,000 images once</td></tr>
+        <tr><td><b style="color:var(--yellow);">Batch</b></td><td>A small chunk processed together</td><td>100 images at a time</td></tr>
+        <tr><td><b style="color:var(--yellow);">Iteration</b></td><td>One batch → one weight update</td><td>500 iterations = 1 epoch</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Overfitting -->
+  <div class="section">
+    <h2 class="panel-title">⚖️ Underfitting vs. Overfitting</h2>
+
+    <p>Every ML model lives on a spectrum. Too simple? It fails. Too complex? It also fails — but in a sneaky way. This is <b>the</b> most important concept in machine learning.</p>
+
+    <div class="grid-3">
+      <div class="metric-card" style="border-color:var(--red);">
+        <h4 style="color:var(--red-light);">❌ Underfitting</h4>
+        <p><b>Model too simple.</b> Can't capture the pattern.</p>
+        <p style="color:var(--text-mute); font-size:0.9em;">
+          • High training error<br>
+          • High validation error<br>
+          • Both bad
+        </p>
+        <p style="color:var(--red-light); font-style:italic; font-size:0.9em;">"Not enough capacity"</p>
+      </div>
+      <div class="metric-card" style="border-color:var(--green);">
+        <h4 style="color:var(--green-light);">✅ Just Right</h4>
+        <p>Captures the pattern without memorizing noise.</p>
+        <p style="color:var(--text-mute); font-size:0.9em;">
+          • Low training error<br>
+          • Low validation error<br>
+          • Small gap
+        </p>
+        <p style="color:var(--green-light); font-style:italic; font-size:0.9em;">"Generalizes to new data"</p>
+      </div>
+      <div class="metric-card" style="border-color:var(--yellow);">
+        <h4 style="color:var(--yellow);">⚠️ Overfitting</h4>
+        <p><b>Model too complex.</b> Memorizes training data + noise.</p>
+        <p style="color:var(--text-mute); font-size:0.9em;">
+          • Very low training error<br>
+          • High validation error<br>
+          • BIG gap
+        </p>
+        <p style="color:var(--yellow); font-style:italic; font-size:0.9em;">"Memorizes but doesn't generalize"</p>
+      </div>
+    </div>
+
+    <div class="callout-pink mt-20">
+      <h4>🚨 The "overfitting elbow"</h4>
+      <p>The tell-tale sign: training loss keeps dropping, but validation loss <b>bottoms out and starts climbing</b>. That elbow is where you should have stopped — called <b>early stopping</b>.</p>
+    </div>
+  </div>
+
+  <!-- Regularization -->
+  <div class="section">
+    <h2 class="panel-title">🛡️ Regularization: Fighting Overfitting</h2>
+
+    <p><b>Regularization</b> = any technique that discourages the model from fitting noise. It intentionally makes learning "a bit harder" so the model learns the general pattern instead of memorizing.</p>
+
+    <div class="grid-2">
+      <div class="metric-card">
+        <h4 style="color:var(--blue);">1. L2 Regularization (Weight Decay)</h4>
+        <p>Add a penalty for large weights: <code>L_total = L_data + λ·Σw²</code></p>
+        <p style="font-size:0.9em;"><b>Intuition:</b> "Small weights, please." Prevents any weight from dominating.</p>
+      </div>
+      <div class="metric-card">
+        <h4 style="color:var(--purple);">2. L1 Regularization</h4>
+        <p>Penalize absolute value: <code>L_total = L_data + λ·Σ|w|</code></p>
+        <p style="font-size:0.9em;"><b>Intuition:</b> Pushes many weights to <b>zero</b> → sparse model. Great for feature selection.</p>
+      </div>
+      <div class="metric-card">
+        <h4 style="color:var(--pink);">3. Dropout</h4>
+        <p><b>Randomly "turn off" 20-50% of neurons</b> during each training step.</p>
+        <p style="font-size:0.9em;"><b>Intuition:</b> Forces the network to build <b>redundant, robust</b> representations. No single neuron can be a star.</p>
+      </div>
+      <div class="metric-card">
+        <h4 style="color:var(--green);">4. Early Stopping</h4>
+        <p>Stop training when validation loss stops improving.</p>
+        <p style="font-size:0.9em;"><b>Intuition:</b> Just don't overtrain. Save the best model. Simple, free, effective.</p>
+      </div>
+      <div class="metric-card">
+        <h4 style="color:var(--yellow);">5. Data Augmentation</h4>
+        <p>Artificially expand your dataset: <b>rotate, flip, crop, color-shift</b> images.</p>
+        <p style="font-size:0.9em;"><b>Intuition:</b> A cat photo flipped is still a cat. Model learns the concept, not the exact pixels.</p>
+      </div>
+      <div class="metric-card">
+        <h4 style="color:#8b5cf6;">6. Batch Normalization</h4>
+        <p>Normalize activations at each layer (mean=0, std=1) during training.</p>
+        <p style="font-size:0.9em;"><b>Intuition:</b> Keeps values in a stable range. Enables higher learning rates.</p>
+      </div>
+    </div>
+
+    <div class="callout-green mt-20">
+      <h4>✅ In practice, use MANY regularizers together</h4>
+      <p>A typical modern CNN uses <b>data augmentation + dropout + batch norm + L2 weight decay + early stopping</b> all at once. Each attacks overfitting from a different angle.</p>
+    </div>
+  </div>
+
+  <!-- Summary -->
+  <div class="section emphasis purple">
+    <h2 class="panel-title">🎯 Complete Computer Vision Story</h2>
+
+    <ol style="line-height:2.2; padding-left:25px; font-size:1.05em;">
+      <li>An <b style="color:var(--yellow);">image</b> is a <b>tensor</b> of pixel numbers — (H, W) for grayscale, (H, W, 3) for color.</li>
+      <li>A <b style="color:var(--yellow);">CNN</b> applies learnable filters that slide across the image, detecting edges → textures → parts → objects as layers deepen.</li>
+      <li>Near the end, we <b style="color:var(--yellow);">flatten</b> feature maps into a 1D vector, feed into dense layers, then softmax to get class probabilities.</li>
+      <li>Training uses <b>cross-entropy + backprop + mini-batch SGD</b>, running for many <b style="color:var(--yellow);">epochs</b>.</li>
+      <li>Watch out for <b style="color:var(--yellow);">underfitting</b> (too simple) and <b style="color:var(--yellow);">overfitting</b> (memorizes noise). Signal: gap between training and validation loss.</li>
+      <li>Combat overfitting with <b style="color:var(--yellow);">regularization</b>: dropout, L1/L2 weight decay, data augmentation, batch normalization, early stopping.</li>
+    </ol>
+  </div>
+
+  <div class="pager">
+    <a href="part2.html">
+      <span class="label">← Previous</span>
+      <span class="title">Part 2: How Networks Learn</span>
+    </a>
+    <a href="part4.html" class="next">
+      <span class="label">Next →</span>
+      <span class="title">Part 4: NLP Fundamentals</span>
+    </a>
+  </div>
+
+</div>
+</body>
+</html>

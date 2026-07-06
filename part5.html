@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Part 5: Word Embeddings</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<nav class="topnav">
+  <div class="logo" onclick="location.href='index.html'">🧠 Deep Learning, Intuitively</div>
+  <div class="nav-links">
+    <a href="part4.html">← NLP</a>
+    <a href="index.html#toc">TOC</a>
+    <a href="part6.html">Next: Transformers →</a>
+    <a href="index.html" class="home-btn">🏠 Home</a>
+  </div>
+</nav>
+
+<div class="container">
+
+  <h1>✨ Word Embeddings</h1>
+  <p class="subtitle">Part 5 of 9 · How machines turn meaning into geometry</p>
+
+  <div class="callout-blue">
+    <h4>🎯 What you'll walk away with</h4>
+    <p>A step-by-step journey through embeddings — the breakthrough that made modern NLP possible. By the end, you'll understand why "king − man + woman ≈ queen" works and how machines learned this without anyone telling them.</p>
+  </div>
+
+  <!-- The problem -->
+  <div class="section">
+    <h2 class="panel-title">🚧 Why We Needed Embeddings</h2>
+
+    <p>Until embeddings, text was encoded with <b>one-hot vectors</b>. Each word got a vector as long as the entire vocabulary, with a single "1" at its index and zeros everywhere else.</p>
+
+    <div class="formula" style="text-align:left; max-width:700px; margin:15px auto;">
+      "movie" → [0, 0, 0, 1, 0, 0, ..., 0]<br>
+      "film"&nbsp;&nbsp;→ [0, 0, 0, 0, 0, 0, 1, ..., 0]<br>
+      "banana" → [0, 1, 0, 0, 0, 0, 0, ..., 0]
+    </div>
+
+    <div class="callout-pink">
+      <h4>💥 Two fatal flaws</h4>
+      <p><b>1. HUGE:</b> 50,000-word vocab → 50,000-dim vector per token. Wasteful.</p>
+      <p style="margin-top:10px;"><b>2. NO MEANING:</b> The distance between <i>any</i> two one-hot vectors is <b>identical</b> — √2 apart. So "movie" is exactly as different from "film" as it is from "banana". Vectors have <b>nothing to do with meaning</b>.</p>
+    </div>
+
+    <p style="text-align:center; margin-top:20px; font-size:1.1em;">
+      "<i>Wouldn't it be nice if geometric distance between word-vectors represented <b>semantic distance</b>?</i>"
+    </p>
+    <p style="text-align:center; color:var(--text-mute);">That's exactly what embeddings do.</p>
+  </div>
+
+  <!-- Quiz -->
+  <div class="section emphasis pink">
+    <h2 class="panel-title">🧠 Quick Quiz: Where would "cow" go? 🐄</h2>
+
+    <p style="text-align:center;">You see calf, puppy, and dog placed in a 2D "meaning grid". Where should <b>cow</b> go?</p>
+
+    <div style="max-width:500px; margin:20px auto;">
+      <svg viewBox="0 0 500 500" style="background:white; border-radius:8px;">
+        <g stroke="#e5e7eb" stroke-width="1">
+          <line x1="80" y1="60" x2="80" y2="450"/><line x1="80" y1="450" x2="470" y2="450"/>
+          <line x1="150" y1="60" x2="150" y2="450"/><line x1="220" y1="60" x2="220" y2="450"/>
+          <line x1="290" y1="60" x2="290" y2="450"/><line x1="360" y1="60" x2="360" y2="450"/><line x1="430" y1="60" x2="430" y2="450"/>
+          <line x1="80" y1="130" x2="470" y2="130"/><line x1="80" y1="200" x2="470" y2="200"/>
+          <line x1="80" y1="270" x2="470" y2="270"/><line x1="80" y1="340" x2="470" y2="340"/><line x1="80" y1="410" x2="470" y2="410"/>
+        </g>
+
+        <circle cx="80" cy="130" r="8" fill="#a78bfa"/>
+        <text x="80" y="105" fill="#4b5563" font-size="14" text-anchor="middle" font-weight="bold">calf</text>
+
+        <circle cx="80" cy="410" r="8" fill="#a78bfa"/>
+        <text x="80" y="435" fill="#4b5563" font-size="14" text-anchor="middle" font-weight="bold">puppy</text>
+
+        <circle cx="220" cy="410" r="8" fill="#a78bfa"/>
+        <text x="220" y="435" fill="#4b5563" font-size="14" text-anchor="middle" font-weight="bold">dog</text>
+
+        <g id="cow-choices" style="cursor:pointer;">
+          <circle cx="80" cy="60" r="20" fill="none" stroke="#a78bfa" stroke-width="2" onclick="answerCow('a', this)"/>
+          <text x="80" y="65" fill="#6b7280" font-size="15" font-weight="bold" text-anchor="middle" pointer-events="none">a</text>
+
+          <circle cx="290" cy="410" r="20" fill="none" stroke="#a78bfa" stroke-width="2" onclick="answerCow('b', this)"/>
+          <text x="290" y="415" fill="#6b7280" font-size="15" font-weight="bold" text-anchor="middle" pointer-events="none">b</text>
+
+          <circle cx="220" cy="200" r="20" fill="none" stroke="#a78bfa" stroke-width="2" onclick="answerCow('c', this)"/>
+          <text x="220" y="205" fill="#6b7280" font-size="15" font-weight="bold" text-anchor="middle" pointer-events="none">c</text>
+        </g>
+      </svg>
+    </div>
+
+    <div style="text-align:center;">
+      <button onclick="answerCow('a')">A</button>
+      <button onclick="answerCow('b')">B</button>
+      <button onclick="answerCow('c')">C</button>
+    </div>
+
+    <div id="cow-feedback" style="display:none; margin-top:15px; padding:15px; border-radius:8px;"></div>
+  </div>
+
+  <!-- Firth -->
+  <div class="section">
+    <h2 class="panel-title">🎓 The Insight That Made This Possible</h2>
+
+    <div style="text-align:center; margin:20px 0; padding:25px; background:rgba(139,92,246,0.1); border-radius:12px;">
+      <p style="font-size:1.4em; font-style:italic; color:var(--yellow); line-height:1.5;">
+        "You shall know a word by the <b>company it keeps</b>."
+      </p>
+      <p style="color:var(--text-mute); margin-top:10px;">— John Firth, linguist</p>
+    </div>
+
+    <p>How do you teach a computer that "movie" and "film" are similar without ever telling it their definitions? Simple: <b>they tend to appear in the same sentences with the same neighboring words</b>.</p>
+
+    <h3 class="subsection-title">🎯 "The acting in the ___ was superb"</h3>
+    <p>Words that fill this blank well tend to be related:</p>
+
+    <div class="grid-2">
+      <div class="metric-card" style="border-color:var(--green);">
+        <h4 style="color:var(--green-light);">✓ These fit</h4>
+        <p style="font-family:monospace;">movie, film, musical, play, show</p>
+        <p style="font-size:0.9em; color:var(--text-mute);">→ They must be related</p>
+      </div>
+      <div class="metric-card" style="border-color:var(--red);">
+        <h4 style="color:var(--red-light);">✗ These don't</h4>
+        <p style="font-family:monospace;">truck, banana, tensor, sidewalk</p>
+        <p style="font-size:0.9em; color:var(--text-mute);">→ They must be unrelated to this context</p>
+      </div>
+    </div>
+
+    <div class="callout mt-20">
+      <h4>💡 What just happened</h4>
+      <p>You just did what GloVe does — used <b>context</b> to judge which words belong together. Now imagine doing this billions of times across Wikipedia. Words that fit similar blanks end up as related. That's the whole trick.</p>
+    </div>
+  </div>
+
+  <!-- Co-occurrence -->
+  <div class="section">
+    <h2 class="panel-title">📊 The Co-occurrence Matrix</h2>
+
+    <p>Concretely: scan every sentence in a huge corpus (Wikipedia, books, web) and count <b>how often does word i appear in the same sentence as word j?</b> The result is a giant matrix X.</p>
+
+    <p>Example (partial view):</p>
+    <table style="text-align:center; max-width:800px; margin:15px auto;">
+      <thead>
+        <tr>
+          <th></th><th>movie</th><th>film</th><th>acting</th><th>doctor</th><th>patient</th><th>hospital</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>movie</b></td><td>—</td>
+          <td style="background:rgba(251,191,36,0.3); color:var(--yellow); font-weight:bold;">0</td>
+          <td style="background:rgba(251,191,36,0.3); color:var(--yellow); font-weight:bold;">1</td>
+          <td>0</td><td>0</td><td>0</td>
+        </tr>
+        <tr>
+          <td><b>film</b></td>
+          <td style="background:rgba(251,191,36,0.3); color:var(--yellow); font-weight:bold;">0</td>
+          <td>—</td>
+          <td style="background:rgba(251,191,36,0.3); color:var(--yellow); font-weight:bold;">1</td>
+          <td>0</td><td>0</td><td>0</td>
+        </tr>
+        <tr>
+          <td><b>acting</b></td>
+          <td style="background:rgba(251,191,36,0.3); color:var(--yellow); font-weight:bold;">1</td>
+          <td style="background:rgba(251,191,36,0.3); color:var(--yellow); font-weight:bold;">1</td>
+          <td>—</td><td>0</td><td>0</td><td>0</td>
+        </tr>
+        <tr>
+          <td><b>doctor</b></td><td>0</td><td>0</td><td>0</td><td>—</td>
+          <td style="background:rgba(244,114,182,0.3); color:var(--pink); font-weight:bold;">1</td>
+          <td style="background:rgba(244,114,182,0.3); color:var(--pink); font-weight:bold;">1</td>
+        </tr>
+        <tr>
+          <td><b>patient</b></td><td>0</td><td>0</td><td>0</td>
+          <td style="background:rgba(244,114,182,0.3); color:var(--pink); font-weight:bold;">1</td>
+          <td>—</td>
+          <td style="background:rgba(244,114,182,0.3); color:var(--pink); font-weight:bold;">1</td>
+        </tr>
+        <tr>
+          <td><b>hospital</b></td><td>0</td><td>0</td><td>0</td>
+          <td style="background:rgba(244,114,182,0.3); color:var(--pink); font-weight:bold;">1</td>
+          <td style="background:rgba(244,114,182,0.3); color:var(--pink); font-weight:bold;">1</td>
+          <td>—</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout-blue">
+      <h4>👀 Notice the block structure</h4>
+      <p>The yellow cluster (movie/film/acting) has non-zero entries with each other but zeros with the pink cluster (doctor/patient/hospital). This block structure is exactly what tells us related words belong together.</p>
+    </div>
+  </div>
+
+  <!-- GloVe math -->
+  <div class="section">
+    <h2 class="panel-title">🧮 The GloVe Model: Matrix → Vectors</h2>
+
+    <p>We want embedding vectors that <b>predict</b> observed co-occurrence counts.</p>
+
+    <div class="formula" style="font-size:1.3em; padding:25px;">
+      log(X_ij) = b_i + b_j + w_i · w_j
+    </div>
+
+    <p><b>Reading aloud:</b> "The log of co-occurrence count = sum of two biases + dot product of embedding vectors."</p>
+
+    <div class="callout">
+      <h4>🤔 Why log and dot product?</h4>
+      <p><b>Log:</b> Co-occurrence counts range from 0 to millions. Log compresses that range for stable math.</p>
+      <p style="margin-top:10px;"><b>Dot product:</b> Large positive when vectors point same way, near zero when perpendicular. So words that co-occur a lot end up with vectors pointing similar directions. <b>Exactly the property we want!</b></p>
+    </div>
+
+    <p>Solve with least squares. Keep the w vectors, throw away the biases. Done.</p>
+  </div>
+
+  <!-- king queen -->
+  <div class="section emphasis yellow">
+    <h2 class="panel-title">👑 The Legendary Result: king − man + woman ≈ queen</h2>
+
+    <p style="text-align:center; font-size:1.05em;">
+      This is <b>the</b> famous demonstration that embeddings capture meaning.
+    </p>
+
+    <div class="grid-2 mt-20">
+      <div class="metric-card">
+        <h4 style="color:var(--yellow);">👑 Royalty analogy</h4>
+        <div class="formula" style="text-align:center; margin-top:15px;">
+          king − man + woman ≈ queen
+        </div>
+        <p style="font-size:0.9em;">Take "king", subtract "male-ness", add "female-ness" → you land at "queen".</p>
+      </div>
+      <div class="metric-card">
+        <h4 style="color:var(--yellow);">👫 Sibling analogy</h4>
+        <div class="formula" style="text-align:center; margin-top:15px;">
+          brother − man + woman ≈ sister
+        </div>
+        <p style="font-size:0.9em;">Same trick. The "male → female" vector works consistently across the whole space.</p>
+      </div>
+    </div>
+
+    <svg viewBox="0 0 900 300" style="background:rgba(15,23,42,0.5); border-radius:8px; margin-top:20px;">
+      <text x="450" y="25" fill="#e2e8f0" font-size="14" font-weight="bold" text-anchor="middle">Parallel arrows connect male ↔ female word pairs</text>
+
+      <g stroke="#334155" stroke-width="1">
+        <line x1="60" y1="180" x2="850" y2="180"/>
+        <line x1="450" y1="60" x2="450" y2="280"/>
+      </g>
+
+      <circle cx="150" cy="280" r="5" fill="#60a5fa"/><text x="150" y="298" fill="#e2e8f0" font-size="12" text-anchor="middle">man</text>
+      <circle cx="600" cy="290" r="5" fill="#60a5fa"/><text x="600" y="308" fill="#e2e8f0" font-size="12" text-anchor="middle">king</text>
+      <circle cx="200" cy="245" r="5" fill="#60a5fa"/><text x="200" y="235" fill="#e2e8f0" font-size="12" text-anchor="middle">brother</text>
+      <circle cx="230" cy="215" r="5" fill="#60a5fa"/><text x="230" y="205" fill="#e2e8f0" font-size="12" text-anchor="middle">uncle</text>
+      <circle cx="700" cy="250" r="5" fill="#60a5fa"/><text x="700" y="240" fill="#e2e8f0" font-size="12" text-anchor="middle">duke</text>
+
+      <circle cx="290" cy="130" r="5" fill="#f472b6"/><text x="290" y="120" fill="#e2e8f0" font-size="12" text-anchor="middle">woman</text>
+      <circle cx="670" cy="140" r="5" fill="#f472b6"/><text x="670" y="130" fill="#e2e8f0" font-size="12" text-anchor="middle">queen</text>
+      <circle cx="340" cy="95" r="5" fill="#f472b6"/><text x="340" y="85" fill="#e2e8f0" font-size="12" text-anchor="middle">sister</text>
+      <circle cx="370" cy="70" r="5" fill="#f472b6"/><text x="370" y="60" fill="#e2e8f0" font-size="12" text-anchor="middle">aunt</text>
+      <circle cx="770" cy="100" r="5" fill="#f472b6"/><text x="770" y="90" fill="#e2e8f0" font-size="12" text-anchor="middle">duchess</text>
+
+      <line x1="150" y1="280" x2="290" y2="130" stroke="#fbbf24" stroke-width="2" stroke-dasharray="4,3" marker-end="url(#emb-a)"/>
+      <line x1="200" y1="245" x2="340" y2="95" stroke="#fbbf24" stroke-width="2" stroke-dasharray="4,3" marker-end="url(#emb-a)"/>
+      <line x1="230" y1="215" x2="370" y2="70" stroke="#fbbf24" stroke-width="2" stroke-dasharray="4,3" marker-end="url(#emb-a)"/>
+      <line x1="600" y1="290" x2="670" y2="140" stroke="#fbbf24" stroke-width="2" stroke-dasharray="4,3" marker-end="url(#emb-a)"/>
+      <line x1="700" y1="250" x2="770" y2="100" stroke="#fbbf24" stroke-width="2" stroke-dasharray="4,3" marker-end="url(#emb-a)"/>
+
+      <defs>
+        <marker id="emb-a" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L9,3 z" fill="#fbbf24"/>
+        </marker>
+      </defs>
+    </svg>
+
+    <div class="callout-pink mt-20">
+      <h4>🤯 Why this is astonishing</h4>
+      <p>Nobody told the algorithm that "gender" exists. Nobody labeled any word as male/female. GloVe just counted co-occurrences and applied least squares. Yet gender emerged as a <b>consistent direction</b> in the vector space. So did tense, pluralization, country/capital (France/Paris), and thousands of other relationships — all learned automatically from raw text.</p>
+    </div>
+  </div>
+
+  <!-- Beyond words -->
+  <div class="section">
+    <h2 class="panel-title">🌌 Embeddings Are Everywhere Now</h2>
+
+    <p>The idea of "embed things as dense vectors where distance = similarity" turned out to be so powerful it now underlies most of modern AI:</p>
+
+    <div class="grid-3">
+      <div class="metric-card">
+        <h4 style="color:var(--blue);">🎬 Products, movies, songs</h4>
+        <p style="font-size:0.9em;">Netflix embeds movies. Spotify embeds songs. "Users who liked X also liked Y" = X and Y have close vectors.</p>
+      </div>
+      <div class="metric-card">
+        <h4 style="color:var(--purple);">🖼️ Images</h4>
+        <p style="font-size:0.9em;">CLIP models embed images and text into the SAME space — enabling text-to-image search.</p>
+      </div>
+      <div class="metric-card">
+        <h4 style="color:var(--pink);">🧬 Proteins, DNA</h4>
+        <p style="font-size:0.9em;">AlphaFold, ESM. Similar proteins land in similar regions of the embedding space.</p>
+      </div>
+      <div class="metric-card">
+        <h4 style="color:var(--green);">🩺 Patients, claims</h4>
+        <p style="font-size:0.9em;">Embed patients as vectors of their medical history. Similar patients cluster → useful for risk prediction.</p>
+      </div>
+      <div class="metric-card">
+        <h4 style="color:var(--yellow);">💳 Anomaly detection</h4>
+        <p style="font-size:0.9em;">Embed transactions. Normal ones cluster together — outliers stick out.</p>
+      </div>
+      <div class="metric-card">
+        <h4 style="color:#8b5cf6;">🔍 Semantic search & RAG</h4>
+        <p style="font-size:0.9em;">Modern search embeds queries and documents, then finds nearest neighbors. Powers ChatGPT's retrieval.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary -->
+  <div class="section emphasis pink">
+    <h2 class="panel-title">🎯 The Complete Story</h2>
+
+    <ol style="line-height:2.2; padding-left:25px; font-size:1.05em;">
+      <li><b style="color:var(--yellow);">Why we needed embeddings:</b> One-hot vectors are huge and treat "movie" as no more similar to "film" than to "banana".</li>
+      <li><b style="color:var(--yellow);">The core idea:</b> Represent each word as a dense low-dim vector where <b>geometric distance = semantic distance</b>.</li>
+      <li><b style="color:var(--yellow);">The key insight:</b> "You shall know a word by the company it keeps." Related words appear in similar contexts.</li>
+      <li><b style="color:var(--yellow);">GloVe:</b> Build a co-occurrence matrix, then solve <code>log(X_ij) ≈ b_i + b_j + w_i · w_j</code> by least squares.</li>
+      <li><b style="color:var(--yellow);">The magic:</b> Semantic relationships become <b>directions</b> — king − man + woman ≈ queen. Gender emerged from statistics alone.</li>
+      <li><b style="color:var(--yellow);">In practice:</b> The Embedding layer in modern frameworks is just a lookup table.</li>
+    </ol>
+
+    <div class="callout-blue mt-20">
+      <h4>🚀 What comes next</h4>
+      <p>Standalone embeddings (GloVe) give each word ONE vector, always the same. But "bank" in "river bank" ≠ "bank" in "savings bank". <b>Contextual embeddings</b> — from <b>Transformers</b> — solve this. That's Part 6.</p>
+    </div>
+  </div>
+
+  <div class="pager">
+    <a href="part4.html">
+      <span class="label">← Previous</span>
+      <span class="title">Part 4: NLP Fundamentals</span>
+    </a>
+    <a href="part6.html" class="next">
+      <span class="label">Next →</span>
+      <span class="title">Part 6: Transformers</span>
+    </a>
+  </div>
+
+</div>
+
+<script>
+function answerCow(choice, btn) {
+  const correct = 'c';
+  const feedback = document.getElementById('cow-feedback');
+  feedback.style.display = 'block';
+
+  if (choice === correct) {
+    feedback.className = '';
+    feedback.style.background = 'rgba(34,197,94,0.15)';
+    feedback.style.border = '1px solid #22c55e';
+    feedback.style.color = '#d1fae5';
+    feedback.innerHTML = `
+      <b>🎉 Perfect! Cow belongs at C.</b><br><br>
+      • <b>Puppy → Dog:</b> horizontal movement = "young → adult"<br>
+      • <b>Calf → Cow:</b> same horizontal movement, same relationship<br>
+      • <b>Puppy → Calf:</b> vertical movement = "canine → bovine"<br>
+      • <b>Dog → Cow:</b> same vertical movement, same relationship<br><br>
+      This forms a perfect parallelogram — TWO relationships encoded as TWO directions.
+      This is the same reason king − man + woman ≈ queen works.
+    `;
+  } else {
+    feedback.style.background = 'rgba(239,68,68,0.1)';
+    feedback.style.border = '1px solid #ef4444';
+    feedback.style.color = '#fecaca';
+    const explains = {
+      'a': 'A is right on top of "calf" — but cow is not the same as calf!',
+      'b': 'B is near "dog" — but cow is a bovine, not a canine!'
+    };
+    feedback.innerHTML = `<b>Not quite. The correct answer is C.</b><br><br>${explains[choice]}<br><br>The trick: since <b>puppy:dog</b> is the "young → adult" relationship, and <b>calf:cow</b> is the same, cow should be to the RIGHT of calf by the same amount that dog is right of puppy.`;
+  }
+}
+</script>
+</body>
+</html>
